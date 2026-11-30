@@ -15,10 +15,34 @@ export default async function handler(req, res) {
 
   // 1. Origin 검증
   const origin = req.headers.origin || req.headers.referer;
+  let requestOrigin = "";
+  if (origin) {
+    try {
+      requestOrigin = new URL(origin).origin;
+    } catch (e) {
+      requestOrigin = "";
+    }
+  }
 
-  const isLocal = origin && (origin.startsWith('http://localhost') || origin.startsWith('http://127.0.0.1'));
-  
-  if (!isLocal && (!origin || !origin.startsWith(ALLOWED_ORIGIN))) {
+  let allowedOrigin = "";
+  if (ALLOWED_ORIGIN) {
+    try {
+      allowedOrigin = new URL(ALLOWED_ORIGIN).origin;
+    } catch (e) {
+      allowedOrigin = ALLOWED_ORIGIN.replace(/\/+$/, "");
+    }
+  }
+
+  // 실제 로컬 개발 환경(프로덕션 제외)에서만 localhost 허용 및 reCAPTCHA 생략
+  const isDevEnv = process.env.VERCEL_ENV !== 'production';
+  const isLocal = isDevEnv && (
+    requestOrigin.startsWith('http://localhost:') ||
+    requestOrigin === 'http://localhost' ||
+    requestOrigin.startsWith('http://127.0.0.1:') ||
+    requestOrigin === 'http://127.0.0.1'
+  );
+
+  if (!isLocal && (!requestOrigin || requestOrigin !== allowedOrigin)) {
     return res.status(403).json({ result: "error", message: "Forbidden: Invalid Origin" });
   }
 

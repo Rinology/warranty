@@ -9,6 +9,16 @@ const CAMPAIGN_CONFIG = {
     }
 };
 
+function escapeHtml(str) {
+    if (!str) return '';
+    return str.toString()
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function copyTextAndOpenKakao(text, fallbackMessage) {
     const showKakaoModal = function () {
         const modal = document.getElementById('customCopyModal');
@@ -27,8 +37,9 @@ function copyTextAndOpenKakao(text, fallbackMessage) {
                 };
             }
         } else {
-            alert(fallbackMessage);
-            window.open(KAKAO_CHANNEL_URL, '_blank');
+            Utils.showAlert(fallbackMessage, function () {
+                window.open(KAKAO_CHANNEL_URL, '_blank');
+            });
         }
     };
 
@@ -53,12 +64,14 @@ function copyTextAndOpenKakao(text, fallbackMessage) {
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(showKakaoModal).catch(function () {
-            alert(fallbackMessage);
-            window.open(KAKAO_CHANNEL_URL, '_blank');
+            Utils.showAlert(fallbackMessage, function () {
+                window.open(KAKAO_CHANNEL_URL, '_blank');
+            });
         });
     } else {
-        alert(fallbackMessage);
-        window.open(KAKAO_CHANNEL_URL, '_blank');
+        Utils.showAlert(fallbackMessage, function () {
+            window.open(KAKAO_CHANNEL_URL, '_blank');
+        });
     }
 }
 
@@ -98,8 +111,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const regSerialImage = document.getElementById('regSerialImage');
     const regDamageImage = document.getElementById('regDamageImage');
     const btnCampaignSubmit = document.getElementById('btnCampaignSubmit');
+    const submitLoadingArea = document.getElementById('submitLoadingArea');
 
     let verifiedSerial = '';
+    let serialImageBase64 = null;
+    let damageImageBase64 = null;
 
     function initCampaignStores() {
         if (!campaignStoreSelect) return;
@@ -119,24 +135,72 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    function bindImagePreview(fileInput, previewBoxId, previewImgId) {
+    function bindImageUpload(fileInput, previewBoxId, previewImgId, onSuccess) {
         if (!fileInput) return;
-        fileInput.addEventListener('change', function () {
+        fileInput.addEventListener('change', async function () {
             const box = document.getElementById(previewBoxId);
             const img = document.getElementById(previewImgId);
-            if (!box || !img) return;
-            if (this.files && this.files[0]) {
-                const reader = new FileReader();
-                reader.onload = function (e) {
-                    img.src = e.target.result;
-                    box.style.display = 'block';
-                };
-                reader.readAsDataURL(this.files[0]);
-            } else {
-                img.src = '';
-                box.style.display = 'none';
+            const file = this.files && this.files[0];
+
+            if (!file) {
+                if (img) img.src = '';
+                if (box) box.style.display = 'none';
+                onSuccess(null);
+                return;
+            }
+
+            const allowedExts = ['jpg', 'jpeg', 'png'];
+            const ext = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
+            if (!allowedExts.includes(ext) || !file.type.startsWith('image/')) {
+                Utils.showAlert('JPG, JPEG, PNG 이미지 파일만 업로드 가능합니다.');
+                this.value = '';
+                if (box) box.style.display = 'none';
+                onSuccess(null);
+                return;
+            }
+
+            if (file.size > Utils.MAX_FILE_SIZE) {
+                Utils.showAlert('이미지 파일 용량이 3MB를 초과합니다.');
+                this.value = '';
+                if (box) box.style.display = 'none';
+                onSuccess(null);
+                return;
+            }
+
+            try {
+                const compressedBase64 = await Utils.compressImage(file);
+                if (img) img.src = compressedBase64;
+                if (box) box.style.display = 'block';
+                onSuccess(compressedBase64.split(',')[1]);
+            } catch (e) {
+                Utils.showAlert('이미지 처리 중 오류가 발생했습니다. 다른 사진을 선택해주세요.');
+                this.value = '';
+                if (box) box.style.display = 'none';
+                onSuccess(null);
             }
         });
+    }
+
+    function renderRegisteredBox(serial, progressStatus, storeName) {
+        const safeStatus = escapeHtml(progressStatus || '접수완료');
+        const safeStore = escapeHtml(storeName);
+        const storeRowHtml = safeStore
+            ? `<div style="margin-top: 8px; font-size: 13px; color: #334155;">접수 대리점: <b>${safeStore}</b></div>`
+            : '';
+
+        resultBox.style.display = 'block';
+        resultBox.style.backgroundColor = '#eff6ff';
+        resultBox.style.border = '1px solid #93c5fd';
+        resultBox.innerHTML = `
+            <h3 style="color:#1d4ed8; text-align:center; margin-bottom:10px; font-weight:900;">이미 접수가 완료된 제품입니다</h3>
+            <p style="color:#1e3a8a; font-size:14px; line-height:1.6; text-align:center; font-weight:700; margin-bottom:10px;">
+                진행 상태 : <span style="color:#1d4ed8;">${safeStatus}</span>
+                ${storeRowHtml}
+            </p>
+            <div style="text-align:center; margin-top:15px;">
+                <a href="#" class="kakao-btn" style="display:inline-block; padding: 12px 20px; text-decoration:none; margin-bottom:0;" onclick="window.copyAndGoKakao(event, '${escapeHtml(serial)}')">카카오톡 채널로 문의하기</a>
+            </div>
+        `;
     }
 
     function saveTempRegistration() {
@@ -179,8 +243,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     initCampaignStores();
     restoreTempRegistration();
-    bindImagePreview(regSerialImage, 'serialImgPreviewBox', 'serialImgPreview');
-    bindImagePreview(regDamageImage, 'damageImgPreviewBox', 'damageImgPreview');
+    bindImageUpload(regSerialImage, 'serialImgPreviewBox', 'serialImgPreview', function (b64) { serialImageBase64 = b64; });
+    bindImageUpload(regDamageImage, 'damageImgPreviewBox', 'damageImgPreview', function (b64) { damageImageBase64 = b64; });
 
     // 약관 전체 동의 연동
     if (campAllAgree) {
@@ -199,7 +263,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (btnTermsNext) {
         btnTermsNext.addEventListener('click', function () {
             if (!campPrivacyAgree.checked || !campThirdPartyAgree.checked || !campTransferAgree.checked) {
-                alert('필수 약관(개인정보 수집·이용, 제3자 제공, 국외 이전)에 모두 동의해주세요.');
+                Utils.showAlert('필수 약관(개인정보 수집·이용, 제3자 제공, 국외 이전)에 모두 동의해주세요.');
                 return;
             }
             if (campaignTermsBox) campaignTermsBox.style.display = 'none';
@@ -262,11 +326,11 @@ document.addEventListener('DOMContentLoaded', function () {
         const val = serialInput.value.trim();
 
         if (!val) {
-            alert('차대번호를 입력해주세요.');
+            Utils.showAlert('차대번호를 입력해주세요.');
             return;
         }
         if (val.length !== 15) {
-            alert('차대번호 15자리를 정확히 입력해주세요.');
+            Utils.showAlert('차대번호 15자리를 정확히 입력해주세요.');
             return;
         }
 
@@ -300,19 +364,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 `;
                 if (campaignTermsBox) campaignTermsBox.style.display = 'block';
             } else if (response.status === 'registered') {
-                resultBox.style.backgroundColor = '#eff6ff';
-                resultBox.style.border = '1px solid #93c5fd';
-                const statusLabel = response.progressStatus || '접수완료';
-                const storeInfo = response.storeName ? `<br>접수처 : ${response.storeName}` : '';
-                resultBox.innerHTML = `
-                    <h3 style="color:#1d4ed8; text-align:center; margin-bottom:10px; font-weight:900;">이미 접수가 완료된 제품입니다</h3>
-                    <p style="color:#1e3a8a; font-size:14px; line-height:1.6; text-align:center; font-weight:700; margin-bottom:15px;">
-                        진행 상태 : ${statusLabel}${storeInfo}
-                    </p>
-                    <div style="text-align:center; margin-top:15px;">
-                        <a href="#" class="kakao-btn" style="display:inline-block; padding: 12px 20px; text-decoration:none; margin-bottom:0;" onclick="window.copyAndGoKakao(event, '${val}')">카카오톡 채널로 문의하기</a>
-                    </div>
-                `;
+                renderRegisteredBox(val, response.progressStatus || '접수완료', response.storeName || '');
             } else if (response.status === 'safe') {
                 resultBox.style.backgroundColor = '#f0fdf4';
                 resultBox.style.border = '1px solid #86efac';
@@ -332,28 +384,28 @@ document.addEventListener('DOMContentLoaded', function () {
                         오타가 있을 수 있으니 다시 한 번 확인해 주세요.
                     </p>
                     <div style="text-align:center; margin-top:20px;">
-                        <a href="#" class="kakao-btn" style="display:inline-block; padding: 12px 20px; text-decoration:none; margin-bottom:0;" onclick="window.copyAndGoKakao(event, '${val}')">카카오톡 채널로 문의하기</a>
+                        <a href="#" class="kakao-btn" style="display:inline-block; padding: 12px 20px; text-decoration:none; margin-bottom:0;" onclick="window.copyAndGoKakao(event, '${escapeHtml(val)}')">카카오톡 채널로 문의하기</a>
                     </div>
                 `;
             } else {
-                alert(response.message || '알 수 없는 오류가 발생했습니다.');
+                Utils.showAlert(response.message || '알 수 없는 오류가 발생했습니다.');
                 resultBox.style.display = 'none';
             }
         } catch (error) {
             loadingArea.style.display = 'none';
             btnCampaignCheck.disabled = false;
             btnCampaignCheck.innerText = '진단하기';
-            alert('조회 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.\n' + error.message);
+            Utils.showAlert('조회 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.\n' + error.message);
         }
     }
 
     async function submitCampaignRegistration() {
         if (!verifiedSerial || verifiedSerial.length !== 15) {
-            alert('먼저 차대번호 진단을 완료해주세요.');
+            Utils.showAlert('먼저 차대번호 진단을 완료해주세요.');
             return;
         }
         if (!campPrivacyAgree.checked || !campThirdPartyAgree.checked || !campTransferAgree.checked) {
-            alert('필수 약관에 동의해주세요.');
+            Utils.showAlert('필수 약관에 동의해주세요.');
             return;
         }
 
@@ -366,49 +418,39 @@ document.addEventListener('DOMContentLoaded', function () {
         const visitDatetime = regVisitDatetime ? regVisitDatetime.value : '';
 
         if (!userName) {
-            alert('이름을 입력해주세요.');
-            if (regUserName) regUserName.focus();
+            Utils.showAlert('이름을 입력해주세요.', () => { if (regUserName) regUserName.focus(); });
             return;
         }
         if (!userPhone || userPhone.replace(/[^0-9]/g, '').length < 10) {
-            alert('올바른 연락처를 입력해주세요.');
-            if (regUserPhone) regUserPhone.focus();
+            Utils.showAlert('올바른 연락처를 입력해주세요.', () => { if (regUserPhone) regUserPhone.focus(); });
             return;
         }
         if (!frameColor) {
-            alert('현재 프레임 색상을 선택해주세요.');
-            if (regFrameColor) regFrameColor.focus();
+            Utils.showAlert('현재 프레임 색상을 선택해주세요.', () => { if (regFrameColor) regFrameColor.focus(); });
             return;
         }
         if (!replaceMethod) {
-            alert('교체 방법을 선택해주세요.');
-            if (regReplaceMethod) regReplaceMethod.focus();
+            Utils.showAlert('교체 방법을 선택해주세요.', () => { if (regReplaceMethod) regReplaceMethod.focus(); });
             return;
         }
         if (replaceMethod === '방문' && !visitDatetime) {
-            alert('방문 희망 일시를 선택해주세요.');
-            if (regVisitDatetime) regVisitDatetime.focus();
+            Utils.showAlert('방문 희망 일시를 선택해주세요.', () => { if (regVisitDatetime) regVisitDatetime.focus(); });
             return;
         }
-        if (!regSerialImage || !regSerialImage.files || regSerialImage.files.length === 0) {
-            alert('차대번호 사진을 첨부해주세요.');
+        if (!serialImageBase64) {
+            Utils.showAlert('차대번호 사진을 첨부해주세요.');
             return;
         }
 
         saveTempRegistration();
         btnCampaignSubmit.disabled = true;
         btnCampaignSubmit.innerText = '접수 처리 중...';
+        if (submitLoadingArea) submitLoadingArea.style.display = 'flex';
+        const waitTextEl = document.getElementById('waitText');
+        if (waitTextEl) waitTextEl.innerText = '잠시만 기다려주세요.';
+        window.GLOBAL_RETRY_COUNT = 0;
 
         try {
-            const serialCompressed = await Utils.compressImage(regSerialImage.files[0]);
-            const serialImageData = serialCompressed.split(',')[1];
-
-            let damageImageData = '';
-            if (regDamageImage && regDamageImage.files && regDamageImage.files[0]) {
-                const damageCompressed = await Utils.compressImage(regDamageImage.files[0]);
-                damageImageData = damageCompressed.split(',')[1];
-            }
-
             const res = await RegAPI.submitCampaign({
                 campaignRound: campaignRound,
                 storeName: storeName,
@@ -420,16 +462,21 @@ document.addEventListener('DOMContentLoaded', function () {
                 visitDatetime: replaceMethod === '방문' ? visitDatetime.replace('T', ' ') : '',
                 transferConsent: campTransferAgree.checked,
                 marketingConsent: campMarketingAgree ? campMarketingAgree.checked : false,
-                serialImageData: serialImageData,
-                damageImageData: damageImageData
+                serialImageData: serialImageBase64,
+                damageImageData: damageImageBase64 || ''
             });
 
             btnCampaignSubmit.disabled = false;
             btnCampaignSubmit.innerText = '카카오톡 채널 예약하기';
+            if (submitLoadingArea) submitLoadingArea.style.display = 'none';
 
             if (res.result !== 'success') {
-                alert(res.message || '접수 중 오류가 발생했습니다.');
-                return;
+                if (res.message && res.message.includes('이미 안전성 검사 접수가 완료된') && window.GLOBAL_RETRY_COUNT > 0) {
+                    renderRegisteredBox(verifiedSerial, '접수완료', storeName);
+                } else {
+                    Utils.showAlert(res.message || '접수 중 오류가 발생했습니다.');
+                    return;
+                }
             }
 
             const messageLines = [
@@ -453,7 +500,8 @@ document.addEventListener('DOMContentLoaded', function () {
         } catch (error) {
             btnCampaignSubmit.disabled = false;
             btnCampaignSubmit.innerText = '카카오톡 채널 예약하기';
-            alert('접수 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.\n' + error.message);
+            if (submitLoadingArea) submitLoadingArea.style.display = 'none';
+            Utils.showAlert('접수 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.\n' + error.message);
         }
     }
 });

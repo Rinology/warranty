@@ -43,13 +43,39 @@ const RegAPI = {
         return fetchWithRetry(`${API_URL}?type=safety_check&no=${serialNo}`, { headers }, 2);
     },
 
+    submitCampaign: async function (payload) {
+        const token = await getRecaptchaToken('submitCampaign');
+        return fetchWithRetry(API_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "x-recaptcha-token": token
+            },
+            body: JSON.stringify({
+                type: "campaign_regist",
+                ...payload
+            })
+        }, 2, 1000);
+    },
+
     submitForm: async function (payload) {
-        const token = await getRecaptchaToken('submitForm');
-        
+        return this._postWithUploadTicket('submitForm', payload);
+    },
+
+    submitCampaign: async function (payload) {
+        return this._postWithUploadTicket('submitCampaign', {
+            type: 'safety_submit',
+            ...payload
+        });
+    },
+
+    _postWithUploadTicket: async function (recaptchaAction, payload) {
+        const token = await getRecaptchaToken(recaptchaAction);
+
         // 1단계: Vercel에 업로드 티켓(서명) 요청
         const ticketRes = await fetchWithRetry(API_URL, {
             method: "POST",
-            headers: { 
+            headers: {
                 "Content-Type": "application/json",
                 "x-recaptcha-token": token
             },
@@ -63,7 +89,9 @@ const RegAPI = {
         // 2단계: 티켓을 받은 후 FormData를 구성하여 구글 스크립트로 직접(Direct) 전송
         const formData = new FormData();
         for (const key in payload) {
-            formData.append(key, payload[key]);
+            if (payload[key] !== undefined && payload[key] !== null) {
+                formData.append(key, payload[key]);
+            }
         }
         formData.append("timestamp", ticketRes.timestamp);
         formData.append("token", ticketRes.signature);

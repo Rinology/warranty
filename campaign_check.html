@@ -17,7 +17,7 @@
       --p-shadow-hover: rgba(230, 126, 34, 0.35);
       --ci-blue: #e67e22;
     }
-    .campaign-page input[type="datetime-local"] {
+    .campaign-page input[type="date"] {
       width: 100%;
       padding: 14px;
       border: 1px solid var(--p-border);
@@ -30,7 +30,7 @@
       outline: none;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .campaign-page input[type="datetime-local"]:focus {
+    .campaign-page input[type="date"]:focus {
       border-color: var(--p-primary);
       box-shadow: 0 0 0 3px var(--p-shadow);
     }
@@ -271,9 +271,33 @@
         </div>
 
         <div class="form-group" id="visitDatetimeGroup" style="display: none;">
-          <label for="regVisitDatetime">방문 희망 일시 <span class="required-mark">*</span></label>
-          <input type="datetime-local" id="regVisitDatetime">
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="regVisitDate">방문 희망 날짜 (평일) <span class="required-mark">*</span></label>
+              <input type="date" id="regVisitDate">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="regVisitTime">방문 희망 시간 <span class="required-mark">*</span></label>
+              <select id="regVisitTime">
+                <option value="">시간 선택</option>
+                <option value="10:00">오전 10:00</option>
+                <option value="10:30">오전 10:30</option>
+                <option value="11:00">오전 11:00</option>
+                <option value="11:30">오전 11:30</option>
+                <option value="12:00">오후 12:00</option>
+                <option value="12:30">오후 12:30</option>
+                <option value="14:00">오후 2:00</option>
+                <option value="14:30">오후 2:30</option>
+                <option value="15:00">오후 3:00</option>
+                <option value="15:30">오후 3:30</option>
+                <option value="16:00">오후 4:00</option>
+                <option value="16:30">오후 4:30</option>
+                <option value="17:00">오후 5:00</option>
+              </select>
+            </div>
+          </div>
           <div style="margin-top: 8px; font-size: 12px; color: #e65100; line-height: 1.5; font-weight: 600;">
+            ※ 평일 10:00 ~ 17:00 선택 가능합니다. (주말 및 점심시간 13:00 ~ 14:00 제외)<br>
             ※ 방문 희망 일시는 매장 일정에 따라 변경될 수 있으며, 작업 상황에 따라 제품을 맡기고 가셔야 할 수 있습니다.
           </div>
         </div>

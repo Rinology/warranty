@@ -133,7 +133,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const regFrameColor = document.getElementById('regFrameColor');
     const regReplaceMethod = document.getElementById('regReplaceMethod');
     const visitDatetimeGroup = document.getElementById('visitDatetimeGroup');
-    const regVisitDatetime = document.getElementById('regVisitDatetime');
+    const regVisitDate = document.getElementById('regVisitDate');
+    const regVisitTime = document.getElementById('regVisitTime');
     const regSerialImage = document.getElementById('regSerialImage');
     const regDamageImage = document.getElementById('regDamageImage');
     const btnCampaignSubmit = document.getElementById('btnCampaignSubmit');
@@ -394,7 +395,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (regUserPhone) regUserPhone.value = '';
         if (regFrameColor) regFrameColor.value = '';
         if (regReplaceMethod) regReplaceMethod.value = '';
-        if (regVisitDatetime) regVisitDatetime.value = '';
+        if (regVisitDate) regVisitDate.value = '';
+        if (regVisitTime) regVisitTime.value = '';
         toggleVisitDatetime();
 
         if (regSerialImage) regSerialImage.value = '';
@@ -407,13 +409,42 @@ document.addEventListener('DOMContentLoaded', function () {
         showStep(1);
     }
 
+    function getTodayDateString() {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function isWeekendDate(dateStr) {
+        if (!dateStr) return false;
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const day = new Date(y, m - 1, d).getDay();
+        return day === 0 || day === 6;
+    }
+
     function toggleVisitDatetime() {
         if (!regReplaceMethod || !visitDatetimeGroup) return;
         const isVisit = regReplaceMethod.value === '방문';
         visitDatetimeGroup.style.display = isVisit ? 'block' : 'none';
-        if (!isVisit && regVisitDatetime) {
-            regVisitDatetime.value = '';
+        if (isVisit && regVisitDate) {
+            regVisitDate.min = getTodayDateString();
         }
+        if (!isVisit) {
+            if (regVisitDate) regVisitDate.value = '';
+            if (regVisitTime) regVisitTime.value = '';
+        }
+    }
+
+    if (regVisitDate) {
+        regVisitDate.min = getTodayDateString();
+        regVisitDate.addEventListener('change', function () {
+            if (isWeekendDate(this.value)) {
+                Utils.showAlert('주말(토·일)은 선택할 수 없습니다.\n평일(월~금) 날짜를 선택해주세요.');
+                this.value = '';
+            }
+        });
     }
 
     // 기존에 남아있을 수 있는 임시 스토리지 정리 (공용 기기 개인정보 잔존 방지)
@@ -603,8 +634,9 @@ document.addEventListener('DOMContentLoaded', function () {
         const userPhone = regUserPhone ? regUserPhone.value.trim() : '';
         const frameColor = regFrameColor ? regFrameColor.value : '';
         const replaceMethod = regReplaceMethod ? regReplaceMethod.value : '';
-        const visitDatetime = regVisitDatetime ? regVisitDatetime.value : '';
-        const formattedVisit = replaceMethod === '방문' ? visitDatetime.replace('T', ' ') : '';
+        const visitDate = regVisitDate ? regVisitDate.value : '';
+        const visitTime = regVisitTime ? regVisitTime.value : '';
+        const formattedVisit = (replaceMethod === '방문' && visitDate && visitTime) ? `${visitDate} ${visitTime}` : '';
 
         if (!userName) {
             Utils.showAlert('이름을 입력해주세요.', () => { if (regUserName) regUserName.focus(); });
@@ -622,9 +654,19 @@ document.addEventListener('DOMContentLoaded', function () {
             Utils.showAlert('교체 방법을 선택해주세요.', () => { if (regReplaceMethod) regReplaceMethod.focus(); });
             return;
         }
-        if (replaceMethod === '방문' && !visitDatetime) {
-            Utils.showAlert('방문 희망 일시를 선택해주세요.', () => { if (regVisitDatetime) regVisitDatetime.focus(); });
-            return;
+        if (replaceMethod === '방문') {
+            if (!visitDate) {
+                Utils.showAlert('방문 희망 날짜를 선택해주세요.', () => { if (regVisitDate) regVisitDate.focus(); });
+                return;
+            }
+            if (isWeekendDate(visitDate)) {
+                Utils.showAlert('주말(토·일)은 선택할 수 없습니다. 평일 날짜를 선택해주세요.', () => { if (regVisitDate) regVisitDate.focus(); });
+                return;
+            }
+            if (!visitTime) {
+                Utils.showAlert('방문 희망 시간을 선택해주세요.', () => { if (regVisitTime) regVisitTime.focus(); });
+                return;
+            }
         }
         if (!serialImageBase64) {
             Utils.showAlert('차대번호 사진을 첨부해주세요.');

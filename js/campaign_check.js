@@ -1,12 +1,9 @@
 const KAKAO_CHANNEL_URL = 'http://pf.kakao.com/_xhxhRZxl/chat';
 const CAMPAIGN_STORAGE_KEY = 'campaign_temp_regist';
 
-// 1차는 퀄리스포츠만 표시 (거래처 코드 등 내부 식별자는 GAS에서 처리)
+// 기본 거래처 (내부 거래처 코드는 GAS에서 처리)
 const CAMPAIGN_CONFIG = {
-    currentRound: '1차',
-    storesByRound: {
-        '1차': ['퀄리스포츠']
-    }
+    defaultStoreName: '퀄리스포츠'
 };
 
 function escapeHtml(str) {
@@ -17,6 +14,28 @@ function escapeHtml(str) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+}
+
+function formatDateDisplay(val) {
+    if (!val) return '-';
+    const d = new Date(val);
+    if (isNaN(d.getTime())) return escapeHtml(val);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+}
+
+function formatDateTimeDisplay(val) {
+    if (!val) return '-';
+    const d = new Date(val);
+    if (isNaN(d.getTime())) return escapeHtml(val);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const min = String(d.getMinutes()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
 }
 
 function copyTextAndOpenKakao(text, fallbackMessage) {
@@ -82,14 +101,22 @@ window.copyAndGoKakao = function (e, serial) {
 };
 
 document.addEventListener('DOMContentLoaded', function () {
+    // 상단 탭 및 네비게이션 요소
+    const topBackBtn = document.getElementById('topBackBtn');
+    const tabRegistBtn = document.getElementById('tabRegistBtn');
+    const tabSearchBtn = document.getElementById('tabSearchBtn');
+    const panelRegist = document.getElementById('panelRegist');
+    const panelSearch = document.getElementById('panelSearch');
+
+    // STEP 1 요소
+    const campaignStepper = document.getElementById('campaignStepper');
     const btnCampaignCheck = document.getElementById('btnCampaignCheck');
     const serialInput = document.getElementById('serialInput');
     const serialCount = document.getElementById('serialCount');
     const loadingArea = document.getElementById('loadingArea');
     const resultBox = document.getElementById('resultBox');
 
-    // 2단계: 약관 동의 요소
-    const campaignTermsBox = document.getElementById('campaignTermsBox');
+    // STEP 2: 약관 동의 요소
     const campAllAgree = document.getElementById('campAllAgree');
     const campAgreeItems = document.querySelectorAll('.camp-agree-item');
     const campPrivacyAgree = document.getElementById('campPrivacyAgree');
@@ -98,10 +125,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const campMarketingAgree = document.getElementById('campMarketingAgree');
     const btnTermsNext = document.getElementById('btnTermsNext');
 
-    // 3단계: 등록 폼 요소
-    const campaignRegistBox = document.getElementById('campaignRegistBox');
-    const campaignStoreSelect = document.getElementById('campaignStore');
-    const regSerialNo = document.getElementById('regSerialNo');
+    // STEP 3: 등록 폼 요소
+    const campaignStoreDisplay = document.getElementById('campaignStoreDisplay');
+    const storeInfoDisplay = document.getElementById('storeInfoDisplay');
     const regUserName = document.getElementById('regUserName');
     const regUserPhone = document.getElementById('regUserPhone');
     const regFrameColor = document.getElementById('regFrameColor');
@@ -113,26 +139,134 @@ document.addEventListener('DOMContentLoaded', function () {
     const btnCampaignSubmit = document.getElementById('btnCampaignSubmit');
     const submitLoadingArea = document.getElementById('submitLoadingArea');
 
+    // STEP 4: 완료 화면 요소
+    const completeSummaryBox = document.getElementById('completeSummaryBox');
+    const btnCompleteGoKakao = document.getElementById('btnCompleteGoKakao');
+    const btnCompleteToSearch = document.getElementById('btnCompleteToSearch');
+    const btnCompleteReset = document.getElementById('btnCompleteReset');
+
+    // [탭 2] 접수 내역 조회 요소
+    const searchNameInput = document.getElementById('searchNameInput');
+    const searchPhoneInput = document.getElementById('searchPhoneInput');
+    const btnSearchCampaign = document.getElementById('btnSearchCampaign');
+    const searchLoadingArea = document.getElementById('searchLoadingArea');
+    const searchResultMsg = document.getElementById('searchResultMsg');
+    const searchResultContainer = document.getElementById('searchResultContainer');
+
+    let currentStep = 1;
+    let currentTab = 'regist';
     let verifiedSerial = '';
     let serialImageBase64 = null;
     let damageImageBase64 = null;
+    let isStoreInfoLoaded = false;
+    let lastKakaoMessage = '';
+    let lastSubmittedUser = { name: '', phone: '' };
+    let isSearching = false;
 
-    function initCampaignStores() {
-        if (!campaignStoreSelect) return;
-        const round = CAMPAIGN_CONFIG.currentRound;
-        const stores = CAMPAIGN_CONFIG.storesByRound[round] || [];
-        campaignStoreSelect.innerHTML = '';
+    function updateTopBackBtn() {
+        if (!topBackBtn) return;
+        const shouldShow = (currentTab === 'regist' && (currentStep === 2 || currentStep === 3)) || currentTab === 'search';
+        topBackBtn.style.visibility = shouldShow ? 'visible' : 'hidden';
+    }
 
-        stores.forEach(function (storeName) {
-            const opt = document.createElement('option');
-            opt.value = storeName;
-            opt.textContent = `${storeName} (${round})`;
-            campaignStoreSelect.appendChild(opt);
-        });
-
-        if (stores.length > 0) {
-            campaignStoreSelect.selectedIndex = 0;
+    function switchTab(tabName) {
+        currentTab = tabName;
+        const isRegist = tabName === 'regist';
+        if (tabRegistBtn) {
+            tabRegistBtn.classList.toggle('active', isRegist);
+            tabRegistBtn.setAttribute('aria-selected', isRegist ? 'true' : 'false');
         }
+        if (tabSearchBtn) {
+            tabSearchBtn.classList.toggle('active', !isRegist);
+            tabSearchBtn.setAttribute('aria-selected', !isRegist ? 'true' : 'false');
+        }
+        if (panelRegist) panelRegist.classList.toggle('active', isRegist);
+        if (panelSearch) panelSearch.classList.toggle('active', !isRegist);
+        updateTopBackBtn();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    if (tabRegistBtn) {
+        tabRegistBtn.addEventListener('click', () => {
+            if (currentStep === 4) {
+                resetCampaignFlow();
+            }
+            switchTab('regist');
+        });
+    }
+    if (tabSearchBtn) tabSearchBtn.addEventListener('click', () => switchTab('search'));
+
+    if (topBackBtn) {
+        topBackBtn.addEventListener('click', function () {
+            if (currentTab === 'search') {
+                switchTab('regist');
+            } else if (currentStep === 3) {
+                showStep(2);
+            } else if (currentStep === 2) {
+                showStep(1);
+            }
+        });
+    }
+
+    // 정품등록센터와 동일한 스텝 전환 효과 (1~3단계 + 4단계 완료)
+    function showStep(step) {
+        currentStep = step;
+        document.querySelectorAll('#panelRegist .form-step').forEach(el => el.classList.remove('active'));
+        const targetStep = document.getElementById('step' + step);
+        if (targetStep) targetStep.classList.add('active');
+
+        if (campaignStepper) {
+            campaignStepper.style.display = step === 4 ? 'none' : 'flex';
+        }
+
+        document.querySelectorAll('#campaignStepper .step-item').forEach(el => el.classList.remove('active', 'complete'));
+        for (let i = 1; i <= 3; i++) {
+            const tab = document.getElementById('step' + i + '-tab');
+            if (!tab) continue;
+            if (i < step) tab.classList.add('complete');
+            else if (i === step) tab.classList.add('active');
+        }
+        updateTopBackBtn();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 거래처정보 시트에서 퀄리스포츠 주소/연락처 조회 후 정품등록센터 스타일로 표시
+    async function loadDefaultStoreInfo() {
+        if (isStoreInfoLoaded || !storeInfoDisplay) return;
+        try {
+            const data = await RegAPI.fetchInitialData();
+            const stores = (data && Array.isArray(data.stores)) ? data.stores : [];
+            const targetName = CAMPAIGN_CONFIG.defaultStoreName;
+            const matched = stores.find(s => s.name && s.name.trim() === targetName)
+                || stores.find(s => s.name && s.name.includes(targetName));
+
+            if (matched) {
+                isStoreInfoLoaded = true;
+                if (campaignStoreDisplay) {
+                    campaignStoreDisplay.value = matched.agency ? `${matched.name} (${matched.agency})` : matched.name;
+                }
+                renderStoreInfoBox(matched.addr, matched.phone);
+            } else {
+                renderStoreInfoBox('', '1666-4756');
+            }
+        } catch (e) {
+            renderStoreInfoBox('', '1666-4756');
+        }
+    }
+
+    function renderStoreInfoBox(addr, phone) {
+        if (!storeInfoDisplay) return;
+        storeInfoDisplay.style.display = 'block';
+        storeInfoDisplay.innerHTML = '';
+
+        const addrLabel = document.createElement('strong');
+        addrLabel.innerText = '주소:';
+        storeInfoDisplay.append('📍 ', addrLabel, ` ${addr || '확인 중'}`);
+        storeInfoDisplay.appendChild(document.createElement('br'));
+
+        const phoneLabel = document.createElement('strong');
+        phoneLabel.innerText = '연락처:';
+        storeInfoDisplay.append('📞 ', phoneLabel, ` ${phone || '없음'}`);
     }
 
     function bindImageUpload(fileInput, previewBoxId, previewImgId, onSuccess) {
@@ -181,55 +315,96 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    function renderRegisteredBox(serial, progressStatus, storeName) {
-        const safeStatus = escapeHtml(progressStatus || '접수완료');
-        const safeStore = escapeHtml(storeName);
-        const storeRowHtml = safeStore
-            ? `<div style="margin-top: 8px; font-size: 13px; color: #334155;">접수 대리점: <b>${safeStore}</b></div>`
-            : '';
-
+    // 기접수 차대번호 안내 (보안: 상세 상태는 이름+연락처 조회 탭에서만 노출)
+    function renderRegisteredNoticeBox() {
         resultBox.style.display = 'block';
         resultBox.style.backgroundColor = '#eff6ff';
         resultBox.style.border = '1px solid #93c5fd';
         resultBox.innerHTML = `
-            <h3 style="color:#1d4ed8; text-align:center; margin-bottom:10px; font-weight:900;">이미 접수가 완료된 제품입니다</h3>
-            <p style="color:#1e3a8a; font-size:14px; line-height:1.6; text-align:center; font-weight:700; margin-bottom:10px;">
-                진행 상태 : <span style="color:#1d4ed8;">${safeStatus}</span>
-                ${storeRowHtml}
+            <h3 style="color:#1d4ed8; text-align:center; margin-bottom:10px; font-weight:900;">이미 접수가 완료된 차대번호입니다</h3>
+            <p style="color:#1e3a8a; font-size:14px; line-height:1.6; text-align:center; font-weight:700; margin-bottom:16px;">
+                개인정보 보호를 위해 접수 내역 및 진행 상태는<br>
+                <b>이름과 연락처</b>를 입력해 조회하실 수 있습니다.
             </p>
-            <div style="text-align:center; margin-top:15px;">
-                <a href="#" class="kakao-btn" style="display:inline-block; padding: 12px 20px; text-decoration:none; margin-bottom:0;" onclick="window.copyAndGoKakao(event, '${escapeHtml(serial)}')">카카오톡 채널로 문의하기</a>
+            <div style="text-align:center;">
+                <button type="button" id="btnGoSearchTabFromNotice" class="search-btn"
+                    style="background-color:#1d4ed8; width:auto; padding:12px 22px; font-size:14px; margin:0;">
+                    접수 내역 조회하기 →
+                </button>
             </div>
         `;
+        const goBtn = document.getElementById('btnGoSearchTabFromNotice');
+        if (goBtn) {
+            goBtn.addEventListener('click', function () {
+                switchTab('search');
+                if (searchNameInput) searchNameInput.focus();
+            });
+        }
     }
 
-    function saveTempRegistration() {
-        const temp = {
-            userName: regUserName ? regUserName.value.trim() : '',
-            userPhone: regUserPhone ? regUserPhone.value.trim() : '',
-            frameColor: regFrameColor ? regFrameColor.value : '',
-            replaceMethod: regReplaceMethod ? regReplaceMethod.value : '',
-            visitDatetime: regVisitDatetime ? regVisitDatetime.value : ''
-        };
+    function renderCompleteScreen(info) {
+        if (!completeSummaryBox) return;
+        const rows = [
+            ['이름', info.userName],
+            ['연락처', info.userPhone],
+            ['차대번호', info.serialNo],
+            ['현재 프레임 색상', info.frameColor],
+            ['교체 방법', info.replaceMethod]
+        ];
+        if (info.replaceMethod === '방문' && info.visitDatetime) {
+            rows.push(['방문 희망 일시', info.visitDatetime]);
+        }
+
+        completeSummaryBox.innerHTML = rows.map(([label, val]) => `
+            <div class="complete-summary-row">
+                <span class="complete-summary-label">${escapeHtml(label)}</span>
+                <span class="complete-summary-value">${escapeHtml(val)}</span>
+            </div>
+        `).join('');
+
+        showStep(4);
+    }
+
+    function clearTempStorage() {
         try {
-            sessionStorage.setItem(CAMPAIGN_STORAGE_KEY, JSON.stringify(temp));
+            sessionStorage.removeItem(CAMPAIGN_STORAGE_KEY);
         } catch (e) {}
     }
 
-    function restoreTempRegistration() {
-        try {
-            const raw = sessionStorage.getItem(CAMPAIGN_STORAGE_KEY);
-            if (!raw) return;
-            const temp = JSON.parse(raw);
-            if (regUserName && temp.userName) regUserName.value = temp.userName;
-            if (regUserPhone && temp.userPhone) regUserPhone.value = temp.userPhone;
-            if (regFrameColor && temp.frameColor) regFrameColor.value = temp.frameColor;
-            if (regReplaceMethod && temp.replaceMethod) {
-                regReplaceMethod.value = temp.replaceMethod;
-                toggleVisitDatetime();
-            }
-            if (regVisitDatetime && temp.visitDatetime) regVisitDatetime.value = temp.visitDatetime;
-        } catch (e) {}
+    function resetCampaignFlow() {
+        verifiedSerial = '';
+        serialImageBase64 = null;
+        damageImageBase64 = null;
+        lastKakaoMessage = '';
+        clearTempStorage();
+
+        if (serialInput) serialInput.value = '';
+        if (serialCount) {
+            serialCount.innerText = '0자';
+            serialCount.style.color = '#888';
+        }
+        if (resultBox) {
+            resultBox.style.display = 'none';
+            resultBox.innerHTML = '';
+        }
+        if (campAllAgree) campAllAgree.checked = false;
+        campAgreeItems.forEach(item => { item.checked = false; });
+
+        if (regUserName) regUserName.value = '';
+        if (regUserPhone) regUserPhone.value = '';
+        if (regFrameColor) regFrameColor.value = '';
+        if (regReplaceMethod) regReplaceMethod.value = '';
+        if (regVisitDatetime) regVisitDatetime.value = '';
+        toggleVisitDatetime();
+
+        if (regSerialImage) regSerialImage.value = '';
+        if (regDamageImage) regDamageImage.value = '';
+        const serialPreviewBox = document.getElementById('serialImgPreviewBox');
+        const damagePreviewBox = document.getElementById('damageImgPreviewBox');
+        if (serialPreviewBox) serialPreviewBox.style.display = 'none';
+        if (damagePreviewBox) damagePreviewBox.style.display = 'none';
+
+        showStep(1);
     }
 
     function toggleVisitDatetime() {
@@ -241,8 +416,8 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    initCampaignStores();
-    restoreTempRegistration();
+    // 기존에 남아있을 수 있는 임시 스토리지 정리 (공용 기기 개인정보 잔존 방지)
+    clearTempStorage();
     bindImageUpload(regSerialImage, 'serialImgPreviewBox', 'serialImgPreview', function (b64) { serialImageBase64 = b64; });
     bindImageUpload(regDamageImage, 'damageImgPreviewBox', 'damageImgPreview', function (b64) { damageImageBase64 = b64; });
 
@@ -266,23 +441,42 @@ document.addEventListener('DOMContentLoaded', function () {
                 Utils.showAlert('필수 약관(개인정보 수집·이용, 제3자 제공, 국외 이전)에 모두 동의해주세요.');
                 return;
             }
-            if (campaignTermsBox) campaignTermsBox.style.display = 'none';
-            if (regSerialNo) regSerialNo.value = verifiedSerial;
-            if (campaignRegistBox) campaignRegistBox.style.display = 'block';
+            loadDefaultStoreInfo();
+            showStep(3);
         });
+    }
+
+    if (btnCompleteGoKakao) {
+        btnCompleteGoKakao.addEventListener('click', function () {
+            if (!lastKakaoMessage) return;
+            copyTextAndOpenKakao(
+                lastKakaoMessage,
+                '아래 내용을 복사해서 카카오톡 채널에 붙여넣기 해주세요.\n\n' + lastKakaoMessage
+            );
+        });
+    }
+
+    if (btnCompleteToSearch) {
+        btnCompleteToSearch.addEventListener('click', function () {
+            switchTab('search');
+            if (lastSubmittedUser.name && searchNameInput) searchNameInput.value = lastSubmittedUser.name;
+            if (lastSubmittedUser.phone && searchPhoneInput) searchPhoneInput.value = lastSubmittedUser.phone;
+            if (lastSubmittedUser.name && lastSubmittedUser.phone) {
+                searchCampaignRegistration();
+            }
+        });
+    }
+
+    if (btnCompleteReset) {
+        btnCompleteReset.addEventListener('click', resetCampaignFlow);
     }
 
     if (serialInput) {
         serialInput.addEventListener('input', function () {
             this.value = this.value.replace(/[^0-9]/g, '');
-
             if (verifiedSerial && this.value !== verifiedSerial) {
                 verifiedSerial = '';
-                if (campaignTermsBox) campaignTermsBox.style.display = 'none';
-                if (campaignRegistBox) campaignRegistBox.style.display = 'none';
-                if (regSerialNo) regSerialNo.value = '';
             }
-
             if (serialCount) {
                 const len = this.value.length;
                 serialCount.innerText = `${len}/15자`;
@@ -301,26 +495,28 @@ document.addEventListener('DOMContentLoaded', function () {
     if (regUserPhone) {
         regUserPhone.addEventListener('input', function (e) {
             e.target.value = Utils.formatPhone(e.target.value);
-            saveTempRegistration();
+        });
+    }
+
+    if (searchPhoneInput) {
+        searchPhoneInput.addEventListener('input', function (e) {
+            e.target.value = Utils.formatPhone(e.target.value);
+        });
+        searchPhoneInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                searchCampaignRegistration();
+            }
         });
     }
 
     if (regReplaceMethod) {
-        regReplaceMethod.addEventListener('change', function () {
-            toggleVisitDatetime();
-            saveTempRegistration();
-        });
+        regReplaceMethod.addEventListener('change', toggleVisitDatetime);
     }
-
-    [regUserName, regFrameColor, regVisitDatetime, campaignStoreSelect].forEach(function (el) {
-        if (el) {
-            el.addEventListener('change', saveTempRegistration);
-            el.addEventListener('input', saveTempRegistration);
-        }
-    });
 
     if (btnCampaignCheck) btnCampaignCheck.addEventListener('click', checkCampaign);
     if (btnCampaignSubmit) btnCampaignSubmit.addEventListener('click', submitCampaignRegistration);
+    if (btnSearchCampaign) btnSearchCampaign.addEventListener('click', searchCampaignRegistration);
 
     async function checkCampaign() {
         const val = serialInput.value.trim();
@@ -337,8 +533,6 @@ document.addEventListener('DOMContentLoaded', function () {
         verifiedSerial = '';
         resultBox.style.display = 'none';
         resultBox.innerHTML = '';
-        if (campaignTermsBox) campaignTermsBox.style.display = 'none';
-        if (campaignRegistBox) campaignRegistBox.style.display = 'none';
         btnCampaignCheck.disabled = true;
         btnCampaignCheck.innerText = '진단 중...';
         loadingArea.style.display = 'flex';
@@ -349,32 +543,25 @@ document.addEventListener('DOMContentLoaded', function () {
             loadingArea.style.display = 'none';
             btnCampaignCheck.disabled = false;
             btnCampaignCheck.innerText = '진단하기';
-            resultBox.style.display = 'block';
 
             if (response.status === 'danger') {
                 verifiedSerial = val;
-                resultBox.style.backgroundColor = '#fff3e0';
-                resultBox.style.border = '1px solid #ff9800';
-                resultBox.innerHTML = `
-                    <h3 style="color:#e65100; text-align:center; margin-bottom:10px; font-weight:900;">무상 예방 점검 대상입니다</h3>
-                    <p style="color:#5d4037; font-size:14px; line-height:1.5; text-align:center; font-weight:700; margin-bottom:0;">
-                        안전하고 쾌적한 라이딩을 위해 약관 동의 후<br>
-                        안전성 진단 예약을 진행해 주세요!
-                    </p>
-                `;
-                if (campaignTermsBox) campaignTermsBox.style.display = 'block';
+                loadDefaultStoreInfo();
+                showStep(2);
             } else if (response.status === 'registered') {
-                renderRegisteredBox(val, response.progressStatus || '접수완료', response.storeName || '');
+                renderRegisteredNoticeBox();
             } else if (response.status === 'safe') {
+                resultBox.style.display = 'block';
                 resultBox.style.backgroundColor = '#f0fdf4';
                 resultBox.style.border = '1px solid #86efac';
                 resultBox.innerHTML = `
-                    <h3 style="color:#166534; text-align:center; margin-bottom:10px; font-weight:900;">무상 점검 대상이 아닙니다</h3>
+                    <h3 style="color:#166534; text-align:center; margin-bottom:10px; font-weight:900;">안전성 진단 캠페인 대상이 아닙니다</h3>
                     <p style="color:#14532d; font-size:14px; line-height:1.5; text-align:center; font-weight:700; margin-bottom:0;">
-                        고객님의 제품은 본 캠페인의 예방 점검 대상 모델이 아닙니다.<br>안심하고 즐거운 라이딩을 이어가세요!
+                        고객님의 제품은 안전성 진단 캠페인 대상 모델이 아닙니다.<br>안심하고 즐거운 라이딩을 이어가세요!
                     </p>
                 `;
             } else if (response.status === 'unknown') {
+                resultBox.style.display = 'block';
                 resultBox.style.backgroundColor = '#f8fafc';
                 resultBox.style.border = '1px solid #cbd5e1';
                 resultBox.innerHTML = `
@@ -402,20 +589,22 @@ document.addEventListener('DOMContentLoaded', function () {
     async function submitCampaignRegistration() {
         if (!verifiedSerial || verifiedSerial.length !== 15) {
             Utils.showAlert('먼저 차대번호 진단을 완료해주세요.');
+            showStep(1);
             return;
         }
         if (!campPrivacyAgree.checked || !campThirdPartyAgree.checked || !campTransferAgree.checked) {
             Utils.showAlert('필수 약관에 동의해주세요.');
+            showStep(2);
             return;
         }
 
-        const storeName = campaignStoreSelect ? campaignStoreSelect.value : '퀄리스포츠';
-        const campaignRound = CAMPAIGN_CONFIG.currentRound;
+        const storeName = CAMPAIGN_CONFIG.defaultStoreName;
         const userName = regUserName ? regUserName.value.trim() : '';
         const userPhone = regUserPhone ? regUserPhone.value.trim() : '';
         const frameColor = regFrameColor ? regFrameColor.value : '';
         const replaceMethod = regReplaceMethod ? regReplaceMethod.value : '';
         const visitDatetime = regVisitDatetime ? regVisitDatetime.value : '';
+        const formattedVisit = replaceMethod === '방문' ? visitDatetime.replace('T', ' ') : '';
 
         if (!userName) {
             Utils.showAlert('이름을 입력해주세요.', () => { if (regUserName) regUserName.focus(); });
@@ -442,7 +631,6 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        saveTempRegistration();
         btnCampaignSubmit.disabled = true;
         btnCampaignSubmit.innerText = '접수 처리 중...';
         if (submitLoadingArea) submitLoadingArea.style.display = 'flex';
@@ -452,14 +640,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
         try {
             const res = await RegAPI.submitCampaign({
-                campaignRound: campaignRound,
                 storeName: storeName,
                 userName: userName,
                 userPhone: userPhone,
                 serialNo: verifiedSerial,
                 frameColor: frameColor,
                 replaceMethod: replaceMethod,
-                visitDatetime: replaceMethod === '방문' ? visitDatetime.replace('T', ' ') : '',
+                visitDatetime: formattedVisit,
                 transferConsent: campTransferAgree.checked,
                 marketingConsent: campMarketingAgree ? campMarketingAgree.checked : false,
                 serialImageData: serialImageBase64,
@@ -467,13 +654,11 @@ document.addEventListener('DOMContentLoaded', function () {
             });
 
             btnCampaignSubmit.disabled = false;
-            btnCampaignSubmit.innerText = '카카오톡 채널 예약하기';
+            btnCampaignSubmit.innerText = '예약하기';
             if (submitLoadingArea) submitLoadingArea.style.display = 'none';
 
             if (res.result !== 'success') {
-                if (res.message && res.message.includes('이미 안전성 검사 접수가 완료된') && window.GLOBAL_RETRY_COUNT > 0) {
-                    renderRegisteredBox(verifiedSerial, '접수완료', storeName);
-                } else {
+                if (!(res.message && res.message.includes('이미 안전성 검사 접수가 완료된') && window.GLOBAL_RETRY_COUNT > 0)) {
                     Utils.showAlert(res.message || '접수 중 오류가 발생했습니다.');
                     return;
                 }
@@ -487,21 +672,100 @@ document.addEventListener('DOMContentLoaded', function () {
                 `현재 프레임 색상 : ${frameColor}`,
                 `교체 방법 : ${replaceMethod}`
             ];
-            if (replaceMethod === '방문') {
-                messageLines.push(`방문 희망 일시 : ${visitDatetime.replace('T', ' ')}`);
+            if (replaceMethod === '방문' && formattedVisit) {
+                messageLines.push(`방문 희망 일시 : ${formattedVisit}`);
             }
-            messageLines.push(`거래처 : ${storeName} (${campaignRound})`);
 
-            const kakaoMessage = messageLines.join('\n');
+            lastKakaoMessage = messageLines.join('\n');
+            lastSubmittedUser = { name: userName, phone: userPhone };
+            clearTempStorage();
+
+            // 완료 화면으로 전환 후 예약 메시지 복사 및 카카오톡 모달 오픈
+            renderCompleteScreen({
+                userName: userName,
+                userPhone: userPhone,
+                serialNo: verifiedSerial,
+                frameColor: frameColor,
+                replaceMethod: replaceMethod,
+                visitDatetime: formattedVisit
+            });
+
             copyTextAndOpenKakao(
-                kakaoMessage,
-                '예약 정보가 접수되었습니다.\n아래 내용을 복사해서 카카오톡 채널에 붙여넣기 해주세요.\n\n' + kakaoMessage
+                lastKakaoMessage,
+                '예약 정보가 접수되었습니다.\n아래 내용을 복사해서 카카오톡 채널에 붙여넣기 해주세요.\n\n' + lastKakaoMessage
             );
         } catch (error) {
             btnCampaignSubmit.disabled = false;
-            btnCampaignSubmit.innerText = '카카오톡 채널 예약하기';
+            btnCampaignSubmit.innerText = '예약하기';
             if (submitLoadingArea) submitLoadingArea.style.display = 'none';
             Utils.showAlert('접수 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.\n' + error.message);
+        }
+    }
+
+    async function searchCampaignRegistration() {
+        const name = searchNameInput ? searchNameInput.value.trim() : '';
+        const phone = searchPhoneInput ? searchPhoneInput.value.trim() : '';
+
+        if (!name || !phone) {
+            Utils.showAlert('이름과 연락처를 모두 입력해주세요.');
+            return;
+        }
+        if (isSearching) return;
+        isSearching = true;
+
+        searchResultContainer.innerHTML = '';
+        searchResultMsg.style.display = 'none';
+        searchLoadingArea.style.display = 'flex';
+        btnSearchCampaign.disabled = true;
+
+        try {
+            const res = await RegAPI.searchCampaign(name, phone);
+            searchLoadingArea.style.display = 'none';
+            btnSearchCampaign.disabled = false;
+            isSearching = false;
+
+            if (res.status === 'success' && Array.isArray(res.data) && res.data.length > 0) {
+                searchResultMsg.style.display = 'block';
+                searchResultMsg.style.backgroundColor = '#f0fdf4';
+                searchResultMsg.style.border = '1px solid #86efac';
+                searchResultMsg.innerHTML = `<span style="color:#166534; font-weight:700;">총 ${res.data.length}건의 안전성 진단 캠페인 접수 내역이 있습니다.</span>`;
+
+                searchResultContainer.innerHTML = res.data.map((item, idx) => {
+                    const visitRow = item.visitDatetime
+                        ? `<div class="info-row"><span class="info-label">방문 희망 일시</span><span class="info-value">${formatDateTimeDisplay(item.visitDatetime)}</span></div>`
+                        : '';
+                    const colorRow = item.frameColor
+                        ? `<div class="info-row"><span class="info-label">현재 프레임 색상</span><span class="info-value">${escapeHtml(item.frameColor)}</span></div>`
+                        : '';
+                    const methodRow = item.replaceMethod
+                        ? `<div class="info-row"><span class="info-label">교체 방법</span><span class="info-value">${escapeHtml(item.replaceMethod)}</span></div>`
+                        : '';
+                    return `
+                        <div class="result-card" style="margin-bottom: 14px;">
+                            <span class="index-badge"># ${res.data.length - idx} / ${res.data.length}</span>
+                            <div style="text-align:center; margin-bottom:10px;">
+                                <span class="status-badge" style="background:#e67e22; color:#fff;">${escapeHtml(item.status || '접수완료')}</span>
+                            </div>
+                            <div class="info-row"><span class="info-label">차대번호</span><span class="info-value" style="color:#e74c3c;">${escapeHtml(item.serial)}</span></div>
+                            <div class="info-row"><span class="info-label">접수 거래처</span><span class="info-value">${escapeHtml(item.store || '-')}</span></div>
+                            ${colorRow}
+                            ${methodRow}
+                            ${visitRow}
+                            <div class="info-row"><span class="info-label">접수일자</span><span class="info-value">${formatDateDisplay(item.date)}</span></div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                searchResultMsg.style.display = 'block';
+                searchResultMsg.style.backgroundColor = '#fef2f2';
+                searchResultMsg.style.border = '1px solid #fecaca';
+                searchResultMsg.innerHTML = '<span class="error-text">❌ 일치하는 안전성 진단 접수 내역이 없습니다.</span>';
+            }
+        } catch (error) {
+            searchLoadingArea.style.display = 'none';
+            btnSearchCampaign.disabled = false;
+            isSearching = false;
+            Utils.showAlert('조회 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.\n' + error.message);
         }
     }
 });

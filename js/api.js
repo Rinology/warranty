@@ -43,6 +43,16 @@ const RegAPI = {
         return fetchWithRetry(`${API_URL}?type=safety_check&no=${serialNo}`, { headers }, 2);
     },
 
+    searchCampaign: async function (name, phone) {
+        const token = await getRecaptchaToken('searchCampaign');
+        const headers = { 'x-recaptcha-token': token };
+        return fetchWithRetry(
+            `${API_URL}?type=safety_search&name=${encodeURIComponent(name)}&phone=${encodeURIComponent(phone)}`,
+            { headers },
+            2
+        );
+    },
+
     submitCampaign: async function (payload) {
         const token = await getRecaptchaToken('submitCampaign');
         return fetchWithRetry(API_URL, {

@@ -173,6 +173,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const regReplaceMethod = document.getElementById('regReplaceMethod');
     const receiveMethodGroup = document.getElementById('receiveMethodGroup');
     const regReceiveMethod = document.getElementById('regReceiveMethod');
+    const addressGroup = document.getElementById('addressGroup');
     const deliveryNoticeBox = document.getElementById('deliveryNoticeBox');
     const visitDatetimeGroup = document.getElementById('visitDatetimeGroup');
     const visitDateLabelText = document.getElementById('visitDateLabelText');
@@ -397,12 +398,14 @@ document.addEventListener('DOMContentLoaded', function () {
         const rows = [
             ['이름', info.userName],
             ['연락처', info.userPhone],
-            ['주소', `(${info.postalCode}) ${info.address}`],
             ['차대번호', info.serialNo],
             ['현재 프레임 색상', info.frameColor],
             ['교체 방법', info.replaceMethod],
             ['교체 후 수령 방법', info.receiveMethod]
         ];
+        if (info.postalCode && info.address) {
+            rows.splice(2, 0, ['수령지 주소', `(${info.postalCode}) ${info.address}`]);
+        }
         if ((info.replaceMethod === '방문' || info.replaceMethod === '화물') && info.visitDatetime) {
             const datetimeLabel = info.replaceMethod === '화물' ? '도착 예정 일시' : '방문 희망 일시';
             rows.push([datetimeLabel, info.visitDatetime]);
@@ -500,6 +503,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!method && regReceiveMethod) {
             regReceiveMethod.value = '';
         }
+        toggleAddressGroup();
 
         if (visitDatetimeGroup) {
             visitDatetimeGroup.style.display = needsDatetime ? 'block' : 'none';
@@ -687,6 +691,18 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    function toggleAddressGroup() {
+        if (!addressGroup || !regReceiveMethod) return;
+        const receiveVal = regReceiveMethod.value;
+        const needsAddress = (receiveVal === '택배' || receiveVal === '화물');
+        addressGroup.style.display = needsAddress ? 'block' : 'none';
+        if (!needsAddress) {
+            if (regPostalCode) regPostalCode.value = '';
+            if (regAddress) regAddress.value = '';
+            if (regAddressDetail) regAddressDetail.value = '';
+        }
+    }
+
     if (regReplaceMethod) {
         regReplaceMethod.addEventListener('change', function () {
             if (regReceiveMethod) {
@@ -694,6 +710,10 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             toggleVisitDatetime();
         });
+    }
+
+    if (regReceiveMethod) {
+        regReceiveMethod.addEventListener('change', toggleAddressGroup);
     }
 
     if (btnCampaignCheck) btnCampaignCheck.addEventListener('click', checkCampaign);
@@ -790,6 +810,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const frameColor = regFrameColor ? regFrameColor.value : '';
         const replaceMethod = regReplaceMethod ? regReplaceMethod.value : '';
         const receiveMethod = regReceiveMethod ? regReceiveMethod.value : '';
+        const needsAddress = (receiveMethod === '택배' || receiveMethod === '화물');
         const visitDate = regVisitDate ? regVisitDate.value : '';
         const visitTime = regVisitTime ? regVisitTime.value : '';
         const needsDatetime = (replaceMethod === '방문' || replaceMethod === '화물');
@@ -803,10 +824,6 @@ document.addEventListener('DOMContentLoaded', function () {
             Utils.showAlert('올바른 연락처를 입력해주세요.', () => { if (regUserPhone) regUserPhone.focus(); });
             return;
         }
-        if (!postalCode || !baseAddress) {
-            Utils.showAlert('주소 검색 버튼을 눌러 주소를 입력해주세요.', () => { openAddressSearch(); });
-            return;
-        }
         if (!frameColor) {
             Utils.showAlert('현재 프레임 색상을 선택해주세요.', () => { if (regFrameColor) regFrameColor.focus(); });
             return;
@@ -817,6 +834,10 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         if (!receiveMethod) {
             Utils.showAlert('교체 후 수령 방법을 선택해주세요.', () => { if (regReceiveMethod) regReceiveMethod.focus(); });
+            return;
+        }
+        if (needsAddress && (!postalCode || !baseAddress)) {
+            Utils.showAlert('수령지 주소를 검색하여 입력해주세요.', () => { openAddressSearch(); });
             return;
         }
         if (needsDatetime) {
@@ -886,12 +907,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 '[안전성 진단 캠페인 예약]',
                 `이름 : ${userName}`,
                 `연락처 : ${userPhone}`,
-                `주소 : (${postalCode}) ${fullAddress}`,
                 `차대번호 : ${verifiedSerial}`,
                 `현재 프레임 색상 : ${frameColor}`,
                 `교체 방법 : ${replaceMethod}`,
                 `교체 후 수령 방법 : ${receiveMethod}`
             ];
+            if (postalCode && fullAddress) {
+                messageLines.splice(3, 0, `수령지 주소 : (${postalCode}) ${fullAddress}`);
+            }
             if (needsDatetime && formattedVisit) {
                 const datetimeLabel = replaceMethod === '화물' ? '도착 예정 일시' : '방문 희망 일시';
                 messageLines.push(`${datetimeLabel} : ${formattedVisit}`);

@@ -165,8 +165,14 @@ document.addEventListener('DOMContentLoaded', function () {
     const storeInfoDisplay = document.getElementById('storeInfoDisplay');
     const regUserName = document.getElementById('regUserName');
     const regUserPhone = document.getElementById('regUserPhone');
+    const regPostalCode = document.getElementById('regPostalCode');
+    const btnSearchAddress = document.getElementById('btnSearchAddress');
+    const regAddress = document.getElementById('regAddress');
+    const regAddressDetail = document.getElementById('regAddressDetail');
     const regFrameColor = document.getElementById('regFrameColor');
     const regReplaceMethod = document.getElementById('regReplaceMethod');
+    const receiveMethodGroup = document.getElementById('receiveMethodGroup');
+    const regReceiveMethod = document.getElementById('regReceiveMethod');
     const deliveryNoticeBox = document.getElementById('deliveryNoticeBox');
     const visitDatetimeGroup = document.getElementById('visitDatetimeGroup');
     const visitDateLabelText = document.getElementById('visitDateLabelText');
@@ -174,6 +180,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const visitDatetimeNotice = document.getElementById('visitDatetimeNotice');
     const regVisitDate = document.getElementById('regVisitDate');
     const regVisitTime = document.getElementById('regVisitTime');
+    const regAccessoryAgree = document.getElementById('regAccessoryAgree');
+    const btnViewAccessoryNotice = document.getElementById('btnViewAccessoryNotice');
+    const btnConfirmAccessoryNotice = document.getElementById('btnConfirmAccessoryNotice');
     const regSerialImage = document.getElementById('regSerialImage');
     const regDamageImage = document.getElementById('regDamageImage');
     const btnCampaignSubmit = document.getElementById('btnCampaignSubmit');
@@ -202,6 +211,7 @@ document.addEventListener('DOMContentLoaded', function () {
     let lastKakaoMessage = '';
     let lastSubmittedUser = { name: '', phone: '' };
     let isSearching = false;
+    let hasReadAccessoryNotice = false;
 
     function updateTopBackBtn() {
         if (!topBackBtn) return;
@@ -387,9 +397,11 @@ document.addEventListener('DOMContentLoaded', function () {
         const rows = [
             ['이름', info.userName],
             ['연락처', info.userPhone],
+            ['주소', `(${info.postalCode}) ${info.address}`],
             ['차대번호', info.serialNo],
             ['현재 프레임 색상', info.frameColor],
-            ['교체 방법', info.replaceMethod]
+            ['교체 방법', info.replaceMethod],
+            ['교체 후 수령 방법', info.receiveMethod]
         ];
         if ((info.replaceMethod === '방문' || info.replaceMethod === '화물') && info.visitDatetime) {
             const datetimeLabel = info.replaceMethod === '화물' ? '도착 예정 일시' : '방문 희망 일시';
@@ -433,10 +445,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (regUserName) regUserName.value = '';
         if (regUserPhone) regUserPhone.value = '';
+        if (regPostalCode) regPostalCode.value = '';
+        if (regAddress) regAddress.value = '';
+        if (regAddressDetail) regAddressDetail.value = '';
         if (regFrameColor) regFrameColor.value = '';
         if (regReplaceMethod) regReplaceMethod.value = '';
+        if (regReceiveMethod) regReceiveMethod.value = '';
         if (regVisitDate) regVisitDate.value = '';
         if (regVisitTime) regVisitTime.value = '';
+        hasReadAccessoryNotice = false;
+        if (regAccessoryAgree) regAccessoryAgree.checked = false;
         toggleVisitDatetime();
 
         if (regSerialImage) regSerialImage.value = '';
@@ -474,6 +492,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (deliveryNoticeBox) {
             deliveryNoticeBox.style.display = (isParcel || isFreight) ? 'block' : 'none';
+        }
+
+        if (receiveMethodGroup) {
+            receiveMethodGroup.style.display = method ? 'block' : 'none';
+        }
+        if (!method && regReceiveMethod) {
+            regReceiveMethod.value = '';
         }
 
         if (visitDatetimeGroup) {
@@ -605,8 +630,70 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    function openAddressSearch() {
+        if (typeof daum === 'undefined' || !daum.Postcode) {
+            Utils.showAlert('주소 검색 기능을 불러오는 중입니다. 잠시 후 다시 시도해주세요.');
+            return;
+        }
+        const modalEl = document.getElementById('modalAddressSearch');
+        const layerEl = document.getElementById('postcodeLayer');
+        if (!modalEl || !layerEl) return;
+
+        modalEl.style.display = 'flex';
+        layerEl.innerHTML = '';
+
+        new daum.Postcode({
+            oncomplete: function (data) {
+                const roadAddr = data.roadAddress || '';
+                const jibunAddr = data.jibunAddress || '';
+                let fullBaseAddr = roadAddr || jibunAddr;
+
+                if (data.buildingName && roadAddr) {
+                    fullBaseAddr += ` (${data.buildingName})`;
+                }
+
+                if (regPostalCode) regPostalCode.value = data.zonecode || '';
+                if (regAddress) regAddress.value = fullBaseAddr;
+                modalEl.style.display = 'none';
+                if (regAddressDetail) regAddressDetail.focus();
+            },
+            width: '100%',
+            height: '100%'
+        }).embed(layerEl);
+    }
+
+    if (btnSearchAddress) btnSearchAddress.addEventListener('click', openAddressSearch);
+    if (regPostalCode) regPostalCode.addEventListener('click', openAddressSearch);
+    if (regAddress) regAddress.addEventListener('click', openAddressSearch);
+
+    if (regAccessoryAgree) {
+        regAccessoryAgree.addEventListener('click', function (e) {
+            if (!hasReadAccessoryNotice) {
+                e.preventDefault();
+                openModal('modalAccessoryNotice');
+            }
+        });
+    }
+    if (btnViewAccessoryNotice) {
+        btnViewAccessoryNotice.addEventListener('click', function () {
+            openModal('modalAccessoryNotice');
+        });
+    }
+    if (btnConfirmAccessoryNotice) {
+        btnConfirmAccessoryNotice.addEventListener('click', function () {
+            hasReadAccessoryNotice = true;
+            if (regAccessoryAgree) regAccessoryAgree.checked = true;
+            closeModal('modalAccessoryNotice');
+        });
+    }
+
     if (regReplaceMethod) {
-        regReplaceMethod.addEventListener('change', toggleVisitDatetime);
+        regReplaceMethod.addEventListener('change', function () {
+            if (regReceiveMethod) {
+                regReceiveMethod.value = regReplaceMethod.value;
+            }
+            toggleVisitDatetime();
+        });
     }
 
     if (btnCampaignCheck) btnCampaignCheck.addEventListener('click', checkCampaign);
@@ -696,8 +783,13 @@ document.addEventListener('DOMContentLoaded', function () {
         const storeName = CAMPAIGN_CONFIG.defaultStoreName;
         const userName = regUserName ? regUserName.value.trim() : '';
         const userPhone = regUserPhone ? regUserPhone.value.trim() : '';
+        const postalCode = regPostalCode ? regPostalCode.value.trim() : '';
+        const baseAddress = regAddress ? regAddress.value.trim() : '';
+        const detailAddress = regAddressDetail ? regAddressDetail.value.trim() : '';
+        const fullAddress = detailAddress ? `${baseAddress} ${detailAddress}` : baseAddress;
         const frameColor = regFrameColor ? regFrameColor.value : '';
         const replaceMethod = regReplaceMethod ? regReplaceMethod.value : '';
+        const receiveMethod = regReceiveMethod ? regReceiveMethod.value : '';
         const visitDate = regVisitDate ? regVisitDate.value : '';
         const visitTime = regVisitTime ? regVisitTime.value : '';
         const needsDatetime = (replaceMethod === '방문' || replaceMethod === '화물');
@@ -711,12 +803,20 @@ document.addEventListener('DOMContentLoaded', function () {
             Utils.showAlert('올바른 연락처를 입력해주세요.', () => { if (regUserPhone) regUserPhone.focus(); });
             return;
         }
+        if (!postalCode || !baseAddress) {
+            Utils.showAlert('주소 검색 버튼을 눌러 주소를 입력해주세요.', () => { openAddressSearch(); });
+            return;
+        }
         if (!frameColor) {
             Utils.showAlert('현재 프레임 색상을 선택해주세요.', () => { if (regFrameColor) regFrameColor.focus(); });
             return;
         }
         if (!replaceMethod) {
             Utils.showAlert('교체 방법을 선택해주세요.', () => { if (regReplaceMethod) regReplaceMethod.focus(); });
+            return;
+        }
+        if (!receiveMethod) {
+            Utils.showAlert('교체 후 수령 방법을 선택해주세요.', () => { if (regReceiveMethod) regReceiveMethod.focus(); });
             return;
         }
         if (needsDatetime) {
@@ -733,6 +833,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 Utils.showAlert(isFreight ? '도착 예정 시간을 선택해주세요.' : '방문 희망 시간을 선택해주세요.', () => { if (regVisitTime) regVisitTime.focus(); });
                 return;
             }
+        }
+        if (!hasReadAccessoryNotice || !regAccessoryAgree || !regAccessoryAgree.checked) {
+            Utils.showAlert('악세사리 및 배터리 분리 안내문을 읽고 확인 체크를 완료해주세요.', () => {
+                openModal('modalAccessoryNotice');
+            });
+            return;
         }
         if (!serialImageBase64) {
             Utils.showAlert('차대번호 사진을 첨부해주세요.');
@@ -751,10 +857,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 storeName: storeName,
                 userName: userName,
                 userPhone: userPhone,
+                postalCode: postalCode,
+                address: fullAddress,
                 serialNo: verifiedSerial,
                 frameColor: frameColor,
                 replaceMethod: replaceMethod,
+                receiveMethod: receiveMethod,
                 visitDatetime: formattedVisit,
+                accessoryNotice: '안내문확인완료',
                 transferConsent: campTransferAgree.checked,
                 marketingConsent: campMarketingAgree ? campMarketingAgree.checked : false,
                 serialImageData: serialImageBase64,
@@ -776,9 +886,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 '[안전성 진단 캠페인 예약]',
                 `이름 : ${userName}`,
                 `연락처 : ${userPhone}`,
+                `주소 : (${postalCode}) ${fullAddress}`,
                 `차대번호 : ${verifiedSerial}`,
                 `현재 프레임 색상 : ${frameColor}`,
-                `교체 방법 : ${replaceMethod}`
+                `교체 방법 : ${replaceMethod}`,
+                `교체 후 수령 방법 : ${receiveMethod}`
             ];
             if (needsDatetime && formattedVisit) {
                 const datetimeLabel = replaceMethod === '화물' ? '도착 예정 일시' : '방문 희망 일시';
@@ -793,9 +905,12 @@ document.addEventListener('DOMContentLoaded', function () {
             renderCompleteScreen({
                 userName: userName,
                 userPhone: userPhone,
+                postalCode: postalCode,
+                address: fullAddress,
                 serialNo: verifiedSerial,
                 frameColor: frameColor,
                 replaceMethod: replaceMethod,
+                receiveMethod: receiveMethod,
                 visitDatetime: formattedVisit
             });
 
@@ -850,6 +965,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     const methodRow = item.replaceMethod
                         ? `<div class="info-row"><span class="info-label">교체 방법</span><span class="info-value">${escapeHtml(item.replaceMethod)}</span></div>`
                         : '';
+                    const receiveRow = item.receiveMethod
+                        ? `<div class="info-row"><span class="info-label">교체 후 수령 방법</span><span class="info-value">${escapeHtml(item.receiveMethod)}</span></div>`
+                        : '';
                     return `
                         <div class="result-card" style="margin-bottom: 14px;">
                             <span class="index-badge"># ${res.data.length - idx} / ${res.data.length}</span>
@@ -860,6 +978,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             <div class="info-row"><span class="info-label">접수 거래처</span><span class="info-value">${escapeHtml(item.store || '-')}</span></div>
                             ${colorRow}
                             ${methodRow}
+                            ${receiveRow}
                             ${visitRow}
                             <div class="info-row"><span class="info-label">접수일자</span><span class="info-value">${formatDateDisplay(item.date)}</span></div>
                         </div>

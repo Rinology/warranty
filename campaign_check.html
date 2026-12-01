@@ -250,6 +250,17 @@
           </div>
         </div>
 
+        <!-- 주소 입력 (카카오 우편번호 API 연동) -->
+        <div class="form-group">
+          <label for="regPostalCode">주소 <span class="required-mark">*</span></label>
+          <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+            <input type="text" id="regPostalCode" placeholder="우편번호" readonly style="flex: 1; cursor: pointer;">
+            <button type="button" id="btnSearchAddress" class="check-btn" style="position: static; transform: none; width: auto; height: auto; padding: 0 18px; white-space: nowrap;">주소 검색</button>
+          </div>
+          <input type="text" id="regAddress" placeholder="주소 검색 버튼을 눌러 주소를 선택해주세요" readonly style="margin-bottom: 8px; cursor: pointer;">
+          <input type="text" id="regAddressDetail" placeholder="상세 주소 입력 (동/호수 등)" autocomplete="street-address">
+        </div>
+
         <div class="form-row">
           <div class="form-group">
             <label for="regFrameColor">현재 프레임 색상 <span class="required-mark">*</span></label>
@@ -268,6 +279,18 @@
               <option value="방문">방문</option>
               <option value="화물">화물</option>
             </select>
+          </div>
+        </div>
+
+        <div class="form-group" id="receiveMethodGroup" style="display: none;">
+          <label for="regReceiveMethod">교체 후 수령 방법 <span class="required-mark">*</span></label>
+          <select id="regReceiveMethod">
+            <option value="택배">택배</option>
+            <option value="방문">방문</option>
+            <option value="화물">화물</option>
+          </select>
+          <div style="margin-top: 6px; font-size: 12px; color: var(--p-text-muted);">
+            * 기본적으로 선택한 교체 방법과 동일하게 지정되며, 다른 수령 방법을 원하시면 변경 가능합니다.
           </div>
         </div>
 
@@ -306,6 +329,25 @@
           <div id="visitDatetimeNotice" style="margin-top: 8px; font-size: 12px; color: #e65100; line-height: 1.5; font-weight: 600;">
             ※ 평일 10:00 ~ 17:00 선택 가능합니다. (주말 및 점심시간 13:00 ~ 14:00 제외)<br>
             ※ 방문 희망 일시는 매장 일정에 따라 변경될 수 있으며, 작업 상황에 따라 제품을 맡기고 가셔야 할 수 있습니다.
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 16px;">
+          <label>제품 입고 전 필수 안내 확인 <span class="required-mark">*</span></label>
+          <div class="terms-container" style="margin-bottom: 6px;">
+            <div class="terms-body" style="padding: 8px 16px;">
+              <div class="terms-row" style="border-bottom: none; padding: 6px 0;">
+                <label for="regAccessoryAgree">
+                  <input type="checkbox" id="regAccessoryAgree">
+                  악세사리 및 배터리 분리 후 본체만 발송(입고) 안내 확인
+                  <span class="badge-req">(필수)</span>
+                </label>
+                <button type="button" id="btnViewAccessoryNotice" class="btn-view-term">내용보기</button>
+              </div>
+            </div>
+          </div>
+          <div style="font-size: 12px; color: #e65100; font-weight: 600;">
+            * 안내문을 반드시 열어 확인하셔야 체크가 완료됩니다.
           </div>
         </div>
 
@@ -417,7 +459,7 @@
           <li>A/S 접수·처리 시 고객 확인 및 이력 관리</li>
         </ul>
         <h4>2) 수집 항목</h4>
-        <p>성명, 휴대전화번호, 차대번호, 거래처 정보, 차대번호 사진, 파손예상부위 사진(선택), 교체 방법, 방문/도착 희망 일시(방문·화물 시), 현재 프레임 색상, 접수일자 및 처리상태 등</p>
+        <p>성명, 휴대전화번호, 우편번호, 주소, 차대번호, 거래처 정보, 차대번호 사진, 파손예상부위 사진(선택), 교체 방법, 교체 후 수령 방법, 방문/도착 희망 일시(방문·화물 시), 현재 프레임 색상, 안내 확인 여부, 접수일자 및 처리상태 등</p>
         <h4>3) 보유·이용 기간</h4>
         <p>점검 및 A/S 최종 처리일로부터 3년 또는 관계 법령에 따른 보존기간. 목적 달성 또는 동의 철회 시 지체 없이 파기</p>
         <h4>4) 동의 거부 권리 및 불이익</h4>
@@ -435,7 +477,7 @@
         <ul>
           <li><strong>제공받는 자:</strong> ㈜엑스트론 및 캠페인 진행 대리점</li>
           <li><strong>제공 목적:</strong> 안전성 점검·교체 예약 확인, 부품 출고 및 점검 처리</li>
-          <li><strong>제공 항목:</strong> 성명, 전화번호, 차대번호, 거래처 정보, 차대번호/파손예상부위 이미지 파일, 교체 방법, 방문/도착 희망 일시, 현재 프레임 색상, 접수/처리 정보</li>
+          <li><strong>제공 항목:</strong> 성명, 전화번호, 우편번호, 주소, 차대번호, 거래처 정보, 차대번호/파손예상부위 이미지 파일, 교체 방법, 교체 후 수령 방법, 방문/도착 희망 일시, 현재 프레임 색상, 접수/처리 정보</li>
           <li><strong>보유·이용 기간:</strong> 점검 및 A/S 최종 처리일로부터 3년(또는 법령상 보존기간)</li>
         </ul>
       </div>
@@ -471,6 +513,35 @@
     </div>
   </div>
 
+  <!-- 악세사리 및 배터리 분리 안내 모달 -->
+  <div id="modalAccessoryNotice" class="modal-overlay" onclick="closeModal('modalAccessoryNotice')">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-header">[필수] 제품 입고 전 악세사리 및 배터리 분리 안내 <button class="modal-close" onclick="closeModal('modalAccessoryNotice')">&times;</button></div>
+      <div class="modal-content modal-terms-content">
+        <p>원활하고 안전한 프레임 교체 및 수리 작업을 위해, 제품을 보내시거나 방문 입고하시기 전 아래 사항을 반드시 준비해 주셔야 합니다.</p>
+        <h4>1) 배터리 분리</h4>
+        <p>수리 용이성과 안전을 위해 <strong>본체에서 배터리를 반드시 분리한 상태로 입고</strong>해 주세요. (배터리 장착 상태로 입고·배송 시 파손 위험 및 수리 작업 지연이 발생할 수 있습니다.)</p>
+        <h4>2) 악세사리 전면 탈거</h4>
+        <p>거치대, 가방, 자물쇠, 라이트, 안장 커버 등 별도로 장착하신 모든 악세사리는 미리 제거한 뒤 <strong>자전거 본체만</strong> 보내주시기 바랍니다.</p>
+        <h4>3) 분실·파손 유의</h4>
+        <p>분리하지 않고 함께 동봉·장착되어 입고된 배터리 및 악세사리의 분실이나 작업 중 파손에 대해서는 당사에서 책임지지 않습니다.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnConfirmAccessoryNotice" class="modal-btn" style="width: 100%;">위 안내 내용을 모두 확인했습니다</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 카카오 우편번호 임베드 모달 (팝업 차단 및 about:blank 오류 방지) -->
+  <div id="modalAddressSearch" class="modal-overlay" onclick="closeModal('modalAddressSearch')">
+    <div class="modal-box" style="max-width: 440px;" onclick="event.stopPropagation()">
+      <div class="modal-header">주소 검색 <button type="button" class="modal-close" onclick="closeModal('modalAddressSearch')">&times;</button></div>
+      <div class="modal-content" style="padding: 0; overflow: hidden;">
+        <div id="postcodeLayer" style="width: 100%; height: 420px;"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- 시스템 알림 모달 -->
   <div id="systemAlert" class="modal-overlay">
     <div class="modal-box" style="max-width: 350px; text-align: center;">
@@ -500,6 +571,7 @@
     </div>
   </div>
 
+  <script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
   <script src="./js/common.js"></script>
   <script src="./js/utils.js"></script>
   <script src="./js/api.js"></script>

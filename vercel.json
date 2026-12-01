@@ -5,7 +5,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self' https: data: 'unsafe-inline' 'unsafe-eval'; frame-ancestors 'self' https://qualisports.kr;"
+          "value": "default-src 'self' https: data: 'unsafe-inline' 'unsafe-eval'; frame-src 'self' https: http://postcode.map.kakao.com; frame-ancestors 'self' https://qualisports.kr;"
         },
         {
           "key": "Strict-Transport-Security",

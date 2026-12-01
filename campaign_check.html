@@ -266,18 +266,25 @@
               <option value="">선택해주세요</option>
               <option value="택배">택배</option>
               <option value="방문">방문</option>
+              <option value="화물">화물</option>
             </select>
+          </div>
+        </div>
+
+        <div class="form-group" id="deliveryNoticeBox" style="display: none;">
+          <div style="padding: 12px 14px; border-radius: var(--r-radius-sm); background-color: #fff3e0; border: 1px solid #f59e0b; font-size: 13px; color: #e65100; line-height: 1.5; font-weight: 700;">
+            ※ 발송하시는 물품(박스 등)에 반드시 고객님의 <b>이름</b>과 <b>연락처</b>를 기재해 주셔야 합니다.
           </div>
         </div>
 
         <div class="form-group" id="visitDatetimeGroup" style="display: none;">
           <div class="form-row">
             <div class="form-group" style="margin-bottom: 0;">
-              <label for="regVisitDate">방문 희망 날짜 (평일) <span class="required-mark">*</span></label>
+              <label for="regVisitDate"><span id="visitDateLabelText">방문 희망 날짜 (평일)</span> <span class="required-mark">*</span></label>
               <input type="date" id="regVisitDate">
             </div>
             <div class="form-group" style="margin-bottom: 0;">
-              <label for="regVisitTime">방문 희망 시간 <span class="required-mark">*</span></label>
+              <label for="regVisitTime"><span id="visitTimeLabelText">방문 희망 시간</span> <span class="required-mark">*</span></label>
               <select id="regVisitTime">
                 <option value="">시간 선택</option>
                 <option value="10:00">오전 10:00</option>
@@ -296,7 +303,7 @@
               </select>
             </div>
           </div>
-          <div style="margin-top: 8px; font-size: 12px; color: #e65100; line-height: 1.5; font-weight: 600;">
+          <div id="visitDatetimeNotice" style="margin-top: 8px; font-size: 12px; color: #e65100; line-height: 1.5; font-weight: 600;">
             ※ 평일 10:00 ~ 17:00 선택 가능합니다. (주말 및 점심시간 13:00 ~ 14:00 제외)<br>
             ※ 방문 희망 일시는 매장 일정에 따라 변경될 수 있으며, 작업 상황에 따라 제품을 맡기고 가셔야 할 수 있습니다.
           </div>
@@ -410,7 +417,7 @@
           <li>A/S 접수·처리 시 고객 확인 및 이력 관리</li>
         </ul>
         <h4>2) 수집 항목</h4>
-        <p>성명, 휴대전화번호, 차대번호, 거래처 정보, 차대번호 사진, 파손예상부위 사진(선택), 교체 방법, 방문 희망 일시(방문 시), 현재 프레임 색상, 접수일자 및 처리상태 등</p>
+        <p>성명, 휴대전화번호, 차대번호, 거래처 정보, 차대번호 사진, 파손예상부위 사진(선택), 교체 방법, 방문/도착 희망 일시(방문·화물 시), 현재 프레임 색상, 접수일자 및 처리상태 등</p>
         <h4>3) 보유·이용 기간</h4>
         <p>점검 및 A/S 최종 처리일로부터 3년 또는 관계 법령에 따른 보존기간. 목적 달성 또는 동의 철회 시 지체 없이 파기</p>
         <h4>4) 동의 거부 권리 및 불이익</h4>
@@ -428,7 +435,7 @@
         <ul>
           <li><strong>제공받는 자:</strong> ㈜엑스트론 및 캠페인 진행 대리점</li>
           <li><strong>제공 목적:</strong> 안전성 점검·교체 예약 확인, 부품 출고 및 점검 처리</li>
-          <li><strong>제공 항목:</strong> 성명, 전화번호, 차대번호, 거래처 정보, 차대번호/파손예상부위 이미지 파일, 교체 방법, 방문 희망 일시, 현재 프레임 색상, 접수/처리 정보</li>
+          <li><strong>제공 항목:</strong> 성명, 전화번호, 차대번호, 거래처 정보, 차대번호/파손예상부위 이미지 파일, 교체 방법, 방문/도착 희망 일시, 현재 프레임 색상, 접수/처리 정보</li>
           <li><strong>보유·이용 기간:</strong> 점검 및 A/S 최종 처리일로부터 3년(또는 법령상 보존기간)</li>
         </ul>
       </div>
@@ -475,13 +482,13 @@
 
   <!-- 커스텀 카카오톡 복사 모달 -->
   <div id="customCopyModal" class="modal-overlay" style="z-index: 3000; display: none;">
-    <div class="modal-box" style="max-width: 320px; text-align: center;">
+    <div class="modal-box" style="max-width: 360px; text-align: center;">
       <div class="modal-header" style="position: relative; justify-content: center; background: #FEE500; color: #3c1e1e; border-bottom: none;">
         <span style="font-weight: 900;">예약 정보가 복사되었습니다</span>
         <button id="btnCloseModal" class="modal-close" style="position: absolute; right: 20px; color: #3c1e1e; font-size: 24px;">&times;</button>
       </div>
-      <div class="modal-content" style="padding: 30px 20px; white-space: normal; text-align: center;">
-        <div style="font-size: 40px; margin-bottom: 15px;">📋</div>
+      <div class="modal-content" style="padding: 22px 20px; white-space: normal; text-align: center;">
+        <div id="copyPreviewText" style="display: none; background: var(--p-bg-body); border: 1px solid var(--p-border); border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; text-align: left; font-size: 13px; line-height: 1.55; color: var(--p-text-main); white-space: pre-wrap; word-break: break-word; user-select: text; -webkit-user-select: text;"></div>
         <p style="color: var(--ci-dark); font-size: 14px; line-height: 1.6; margin-bottom: 0; font-weight: 600;">
           카카오톡 대화창이 열리면<br>
           <b>'붙여넣기'</b>하신 후 메시지를 전송해주세요.

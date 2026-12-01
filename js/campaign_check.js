@@ -38,60 +38,95 @@ function formatDateTimeDisplay(val) {
     return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
 }
 
-function copyTextAndOpenKakao(text, fallbackMessage) {
-    const showKakaoModal = function () {
-        const modal = document.getElementById('customCopyModal');
-        const btnGoKakao = document.getElementById('btnGoKakao');
-        const btnCloseModal = document.getElementById('btnCloseModal');
+function showKakaoCopyModal(text, fallbackMessage) {
+    const modal = document.getElementById('customCopyModal');
+    const previewBox = document.getElementById('copyPreviewText');
+    const btnGoKakao = document.getElementById('btnGoKakao');
+    const btnCloseModal = document.getElementById('btnCloseModal');
 
-        if (modal && btnGoKakao) {
-            modal.style.display = 'flex';
-            btnGoKakao.onclick = function () {
-                modal.style.display = 'none';
-                window.open(KAKAO_CHANNEL_URL, '_blank');
-            };
-            if (btnCloseModal) {
-                btnCloseModal.onclick = function () {
-                    modal.style.display = 'none';
-                };
+    if (previewBox) {
+        if (text) {
+            previewBox.textContent = text;
+            previewBox.style.display = 'block';
+            if (!previewBox.dataset.selectBound) {
+                previewBox.dataset.selectBound = '1';
+                previewBox.addEventListener('selectstart', function (e) {
+                    e.stopPropagation();
+                });
             }
         } else {
-            Utils.showAlert(fallbackMessage, function () {
-                window.open(KAKAO_CHANNEL_URL, '_blank');
-            });
+            previewBox.textContent = '';
+            previewBox.style.display = 'none';
         }
-    };
-
-    const textArea = document.createElement('textarea');
-    textArea.value = text;
-    textArea.style.position = 'fixed';
-    textArea.style.left = '-9999px';
-    document.body.appendChild(textArea);
-    textArea.focus();
-    textArea.select();
-
-    try {
-        const copied = document.execCommand('copy');
-        document.body.removeChild(textArea);
-        if (copied) {
-            showKakaoModal();
-            return;
-        }
-    } catch (err) {
-        document.body.removeChild(textArea);
     }
 
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(showKakaoModal).catch(function () {
-            Utils.showAlert(fallbackMessage, function () {
-                window.open(KAKAO_CHANNEL_URL, '_blank');
-            });
-        });
+    if (modal && btnGoKakao) {
+        modal.style.display = 'flex';
+        btnGoKakao.onclick = function () {
+            // 모달의 '카카오톡으로 이동하기' 클릭 시점(신규 사용자 제스처)에 한 번 더 확실히 복사
+            if (text) {
+                tryExecCommandCopy(text);
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).catch(function () {});
+                }
+            }
+            modal.style.display = 'none';
+            window.open(KAKAO_CHANNEL_URL, '_blank');
+        };
+        if (btnCloseModal) {
+            btnCloseModal.onclick = function () {
+                modal.style.display = 'none';
+            };
+        }
     } else {
         Utils.showAlert(fallbackMessage, function () {
             window.open(KAKAO_CHANNEL_URL, '_blank');
         });
     }
+}
+
+function tryExecCommandCopy(text) {
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    textArea.setAttribute('readonly', '');
+    textArea.style.position = 'fixed';
+    textArea.style.top = '0';
+    textArea.style.left = '-9999px';
+    textArea.style.opacity = '0';
+    textArea.style.userSelect = 'text';
+    textArea.style.webkitUserSelect = 'text';
+    // common.js의 전역 selectstart 차단 우회 (복사용 임시 textarea만 허용)
+    textArea.addEventListener('selectstart', function (e) {
+        e.stopPropagation();
+    });
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    textArea.setSelectionRange(0, text.length);
+
+    let copied = false;
+    try {
+        copied = document.execCommand('copy');
+    } catch (err) {
+        copied = false;
+    }
+    document.body.removeChild(textArea);
+    return copied;
+}
+
+function copyTextAndOpenKakao(text, fallbackMessage) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+            showKakaoCopyModal(text, fallbackMessage);
+        }).catch(function () {
+            tryExecCommandCopy(text);
+            showKakaoCopyModal(text, fallbackMessage);
+        });
+        return;
+    }
+
+    tryExecCommandCopy(text);
+    showKakaoCopyModal(text, fallbackMessage);
 }
 
 window.copyAndGoKakao = function (e, serial) {
@@ -132,7 +167,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const regUserPhone = document.getElementById('regUserPhone');
     const regFrameColor = document.getElementById('regFrameColor');
     const regReplaceMethod = document.getElementById('regReplaceMethod');
+    const deliveryNoticeBox = document.getElementById('deliveryNoticeBox');
     const visitDatetimeGroup = document.getElementById('visitDatetimeGroup');
+    const visitDateLabelText = document.getElementById('visitDateLabelText');
+    const visitTimeLabelText = document.getElementById('visitTimeLabelText');
+    const visitDatetimeNotice = document.getElementById('visitDatetimeNotice');
     const regVisitDate = document.getElementById('regVisitDate');
     const regVisitTime = document.getElementById('regVisitTime');
     const regSerialImage = document.getElementById('regSerialImage');
@@ -352,8 +391,9 @@ document.addEventListener('DOMContentLoaded', function () {
             ['현재 프레임 색상', info.frameColor],
             ['교체 방법', info.replaceMethod]
         ];
-        if (info.replaceMethod === '방문' && info.visitDatetime) {
-            rows.push(['방문 희망 일시', info.visitDatetime]);
+        if ((info.replaceMethod === '방문' || info.replaceMethod === '화물') && info.visitDatetime) {
+            const datetimeLabel = info.replaceMethod === '화물' ? '도착 예정 일시' : '방문 희망 일시';
+            rows.push([datetimeLabel, info.visitDatetime]);
         }
 
         completeSummaryBox.innerHTML = rows.map(([label, val]) => `
@@ -425,13 +465,37 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function toggleVisitDatetime() {
-        if (!regReplaceMethod || !visitDatetimeGroup) return;
-        const isVisit = regReplaceMethod.value === '방문';
-        visitDatetimeGroup.style.display = isVisit ? 'block' : 'none';
-        if (isVisit && regVisitDate) {
-            regVisitDate.min = getTodayDateString();
+        if (!regReplaceMethod) return;
+        const method = regReplaceMethod.value;
+        const isVisit = method === '방문';
+        const isFreight = method === '화물';
+        const isParcel = method === '택배';
+        const needsDatetime = isVisit || isFreight;
+
+        if (deliveryNoticeBox) {
+            deliveryNoticeBox.style.display = (isParcel || isFreight) ? 'block' : 'none';
         }
-        if (!isVisit) {
+
+        if (visitDatetimeGroup) {
+            visitDatetimeGroup.style.display = needsDatetime ? 'block' : 'none';
+        }
+
+        if (needsDatetime) {
+            if (visitDateLabelText) {
+                visitDateLabelText.innerText = isFreight ? '도착 예정일 (평일)' : '방문 희망 날짜 (평일)';
+            }
+            if (visitTimeLabelText) {
+                visitTimeLabelText.innerText = isFreight ? '도착 예정 시간' : '방문 희망 시간';
+            }
+            if (visitDatetimeNotice) {
+                visitDatetimeNotice.innerHTML = isFreight
+                    ? '※ 평일 10:00 ~ 17:00 선택 가능합니다. (주말 및 점심시간 13:00 ~ 14:00 제외)<br>※ 화물 도착 일정은 현장 상황에 따라 조율될 수 있습니다.'
+                    : '※ 평일 10:00 ~ 17:00 선택 가능합니다. (주말 및 점심시간 13:00 ~ 14:00 제외)<br>※ 방문 희망 일시는 매장 일정에 따라 변경될 수 있으며, 작업 상황에 따라 제품을 맡기고 가셔야 할 수 있습니다.';
+            }
+            if (regVisitDate) {
+                regVisitDate.min = getTodayDateString();
+            }
+        } else {
             if (regVisitDate) regVisitDate.value = '';
             if (regVisitTime) regVisitTime.value = '';
         }
@@ -636,7 +700,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const replaceMethod = regReplaceMethod ? regReplaceMethod.value : '';
         const visitDate = regVisitDate ? regVisitDate.value : '';
         const visitTime = regVisitTime ? regVisitTime.value : '';
-        const formattedVisit = (replaceMethod === '방문' && visitDate && visitTime) ? `${visitDate} ${visitTime}` : '';
+        const needsDatetime = (replaceMethod === '방문' || replaceMethod === '화물');
+        const formattedVisit = (needsDatetime && visitDate && visitTime) ? `${visitDate} ${visitTime}` : '';
 
         if (!userName) {
             Utils.showAlert('이름을 입력해주세요.', () => { if (regUserName) regUserName.focus(); });
@@ -654,9 +719,10 @@ document.addEventListener('DOMContentLoaded', function () {
             Utils.showAlert('교체 방법을 선택해주세요.', () => { if (regReplaceMethod) regReplaceMethod.focus(); });
             return;
         }
-        if (replaceMethod === '방문') {
+        if (needsDatetime) {
+            const isFreight = replaceMethod === '화물';
             if (!visitDate) {
-                Utils.showAlert('방문 희망 날짜를 선택해주세요.', () => { if (regVisitDate) regVisitDate.focus(); });
+                Utils.showAlert(isFreight ? '도착 예정일을 선택해주세요.' : '방문 희망 날짜를 선택해주세요.', () => { if (regVisitDate) regVisitDate.focus(); });
                 return;
             }
             if (isWeekendDate(visitDate)) {
@@ -664,7 +730,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
             if (!visitTime) {
-                Utils.showAlert('방문 희망 시간을 선택해주세요.', () => { if (regVisitTime) regVisitTime.focus(); });
+                Utils.showAlert(isFreight ? '도착 예정 시간을 선택해주세요.' : '방문 희망 시간을 선택해주세요.', () => { if (regVisitTime) regVisitTime.focus(); });
                 return;
             }
         }
@@ -714,8 +780,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 `현재 프레임 색상 : ${frameColor}`,
                 `교체 방법 : ${replaceMethod}`
             ];
-            if (replaceMethod === '방문' && formattedVisit) {
-                messageLines.push(`방문 희망 일시 : ${formattedVisit}`);
+            if (needsDatetime && formattedVisit) {
+                const datetimeLabel = replaceMethod === '화물' ? '도착 예정 일시' : '방문 희망 일시';
+                messageLines.push(`${datetimeLabel} : ${formattedVisit}`);
             }
 
             lastKakaoMessage = messageLines.join('\n');
@@ -773,8 +840,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 searchResultMsg.innerHTML = `<span style="color:#166534; font-weight:700;">총 ${res.data.length}건의 안전성 진단 캠페인 접수 내역이 있습니다.</span>`;
 
                 searchResultContainer.innerHTML = res.data.map((item, idx) => {
+                    const visitLabel = item.replaceMethod === '화물' ? '도착 예정 일시' : '방문 희망 일시';
                     const visitRow = item.visitDatetime
-                        ? `<div class="info-row"><span class="info-label">방문 희망 일시</span><span class="info-value">${formatDateTimeDisplay(item.visitDatetime)}</span></div>`
+                        ? `<div class="info-row"><span class="info-label">${visitLabel}</span><span class="info-value">${formatDateTimeDisplay(item.visitDatetime)}</span></div>`
                         : '';
                     const colorRow = item.frameColor
                         ? `<div class="info-row"><span class="info-label">현재 프레임 색상</span><span class="info-value">${escapeHtml(item.frameColor)}</span></div>`

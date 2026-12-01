@@ -184,8 +184,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const regAccessoryAgree = document.getElementById('regAccessoryAgree');
     const btnViewAccessoryNotice = document.getElementById('btnViewAccessoryNotice');
     const btnConfirmAccessoryNotice = document.getElementById('btnConfirmAccessoryNotice');
-    const modalAccessoryAllCheck = document.getElementById('modalAccessoryAllCheck');
-    const modalAccessoryItems = document.querySelectorAll('.modal-accessory-item');
+    const modalAccessoryInput1 = document.getElementById('modalAccessoryInput1');
+    const modalAccessoryInput2 = document.getElementById('modalAccessoryInput2');
     const regSerialImage = document.getElementById('regSerialImage');
     const regDamageImage = document.getElementById('regDamageImage');
     const btnCampaignSubmit = document.getElementById('btnCampaignSubmit');
@@ -460,8 +460,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (regVisitTime) regVisitTime.value = '';
         hasReadAccessoryNotice = false;
         if (regAccessoryAgree) regAccessoryAgree.checked = false;
-        if (modalAccessoryAllCheck) modalAccessoryAllCheck.checked = false;
-        modalAccessoryItems.forEach(item => { item.checked = false; });
+        if (modalAccessoryInput1) modalAccessoryInput1.value = '';
+        if (modalAccessoryInput2) modalAccessoryInput2.value = '';
         syncAccessoryModalConfirmBtn();
         toggleVisitDatetime();
 
@@ -675,26 +675,25 @@ document.addEventListener('DOMContentLoaded', function () {
     if (regPostalCode) regPostalCode.addEventListener('click', openAddressSearch);
     if (regAddress) regAddress.addEventListener('click', openAddressSearch);
 
+    function isAccessoryInputsValid() {
+        const val1 = modalAccessoryInput1 ? modalAccessoryInput1.value.replace(/\s+/g, '') : '';
+        const val2 = modalAccessoryInput2 ? modalAccessoryInput2.value.replace(/\s+/g, '') : '';
+        return val1 === '배터리분리' && val2 === '장착물탈거';
+    }
+
     function syncAccessoryModalConfirmBtn() {
-        const allChecked = modalAccessoryItems.length > 0 && Array.from(modalAccessoryItems).every(cb => cb.checked);
-        if (modalAccessoryAllCheck) {
-            modalAccessoryAllCheck.checked = allChecked;
-        }
+        const allValid = isAccessoryInputsValid();
         if (btnConfirmAccessoryNotice) {
-            btnConfirmAccessoryNotice.disabled = !allChecked;
-            btnConfirmAccessoryNotice.style.opacity = allChecked ? '1' : '0.5';
-            btnConfirmAccessoryNotice.style.cursor = allChecked ? 'pointer' : 'not-allowed';
+            btnConfirmAccessoryNotice.disabled = !allValid;
+            btnConfirmAccessoryNotice.style.opacity = allValid ? '1' : '0.5';
+            btnConfirmAccessoryNotice.style.cursor = allValid ? 'pointer' : 'not-allowed';
         }
     }
 
-    if (modalAccessoryAllCheck) {
-        modalAccessoryAllCheck.addEventListener('change', function () {
-            modalAccessoryItems.forEach(item => { item.checked = modalAccessoryAllCheck.checked; });
-            syncAccessoryModalConfirmBtn();
-        });
-    }
-    modalAccessoryItems.forEach(item => {
-        item.addEventListener('change', syncAccessoryModalConfirmBtn);
+    [modalAccessoryInput1, modalAccessoryInput2].forEach(inputEl => {
+        if (inputEl) {
+            inputEl.addEventListener('input', syncAccessoryModalConfirmBtn);
+        }
     });
 
     if (regAccessoryAgree) {
@@ -712,9 +711,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     if (btnConfirmAccessoryNotice) {
         btnConfirmAccessoryNotice.addEventListener('click', function () {
-            const allChecked = Array.from(modalAccessoryItems).every(cb => cb.checked);
-            if (!allChecked) {
-                Utils.showAlert('모든 안내 항목을 확인 후 체크해주세요.');
+            if (!isAccessoryInputsValid()) {
+                Utils.showAlert('각 안내 항목 아래에 "배터리분리"와 "장착물탈거"를 정확히 입력해주세요.');
                 return;
             }
             hasReadAccessoryNotice = true;

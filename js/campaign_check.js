@@ -184,6 +184,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const regAccessoryAgree = document.getElementById('regAccessoryAgree');
     const btnViewAccessoryNotice = document.getElementById('btnViewAccessoryNotice');
     const btnConfirmAccessoryNotice = document.getElementById('btnConfirmAccessoryNotice');
+    const modalAccessoryAllCheck = document.getElementById('modalAccessoryAllCheck');
+    const modalAccessoryItems = document.querySelectorAll('.modal-accessory-item');
     const regSerialImage = document.getElementById('regSerialImage');
     const regDamageImage = document.getElementById('regDamageImage');
     const btnCampaignSubmit = document.getElementById('btnCampaignSubmit');
@@ -458,6 +460,9 @@ document.addEventListener('DOMContentLoaded', function () {
         if (regVisitTime) regVisitTime.value = '';
         hasReadAccessoryNotice = false;
         if (regAccessoryAgree) regAccessoryAgree.checked = false;
+        if (modalAccessoryAllCheck) modalAccessoryAllCheck.checked = false;
+        modalAccessoryItems.forEach(item => { item.checked = false; });
+        syncAccessoryModalConfirmBtn();
         toggleVisitDatetime();
 
         if (regSerialImage) regSerialImage.value = '';
@@ -519,7 +524,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (visitDatetimeNotice) {
                 visitDatetimeNotice.innerHTML = isFreight
                     ? '※ 평일 10:00 ~ 17:00 선택 가능합니다. (주말 및 점심시간 13:00 ~ 14:00 제외)<br>※ 화물 도착 일정은 현장 상황에 따라 조율될 수 있습니다.'
-                    : '※ 평일 10:00 ~ 17:00 선택 가능합니다. (주말 및 점심시간 13:00 ~ 14:00 제외)<br>※ 방문 희망 일시는 매장 일정에 따라 변경될 수 있으며, 작업 상황에 따라 제품을 맡기고 가셔야 할 수 있습니다.';
+                    : '※ 평일 10:00 ~ 17:00 선택 가능합니다. (주말 및 점심시간 13:00 ~ 14:00 제외)<br>※ 매장 상황에 따라 제품을 맡기고 가셔야 할 수 있습니다.<br>※ 예약이 꽉 찬 경우 일정이 조율될 수 있으며, 조율이 필요한 경우 카카오톡 채널로 안내드립니다.';
             }
             if (regVisitDate) {
                 regVisitDate.min = getTodayDateString();
@@ -670,6 +675,28 @@ document.addEventListener('DOMContentLoaded', function () {
     if (regPostalCode) regPostalCode.addEventListener('click', openAddressSearch);
     if (regAddress) regAddress.addEventListener('click', openAddressSearch);
 
+    function syncAccessoryModalConfirmBtn() {
+        const allChecked = modalAccessoryItems.length > 0 && Array.from(modalAccessoryItems).every(cb => cb.checked);
+        if (modalAccessoryAllCheck) {
+            modalAccessoryAllCheck.checked = allChecked;
+        }
+        if (btnConfirmAccessoryNotice) {
+            btnConfirmAccessoryNotice.disabled = !allChecked;
+            btnConfirmAccessoryNotice.style.opacity = allChecked ? '1' : '0.5';
+            btnConfirmAccessoryNotice.style.cursor = allChecked ? 'pointer' : 'not-allowed';
+        }
+    }
+
+    if (modalAccessoryAllCheck) {
+        modalAccessoryAllCheck.addEventListener('change', function () {
+            modalAccessoryItems.forEach(item => { item.checked = modalAccessoryAllCheck.checked; });
+            syncAccessoryModalConfirmBtn();
+        });
+    }
+    modalAccessoryItems.forEach(item => {
+        item.addEventListener('change', syncAccessoryModalConfirmBtn);
+    });
+
     if (regAccessoryAgree) {
         regAccessoryAgree.addEventListener('click', function (e) {
             if (!hasReadAccessoryNotice) {
@@ -685,6 +712,11 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     if (btnConfirmAccessoryNotice) {
         btnConfirmAccessoryNotice.addEventListener('click', function () {
+            const allChecked = Array.from(modalAccessoryItems).every(cb => cb.checked);
+            if (!allChecked) {
+                Utils.showAlert('모든 안내 항목을 확인 후 체크해주세요.');
+                return;
+            }
             hasReadAccessoryNotice = true;
             if (regAccessoryAgree) regAccessoryAgree.checked = true;
             closeModal('modalAccessoryNotice');
@@ -856,7 +888,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
         if (!hasReadAccessoryNotice || !regAccessoryAgree || !regAccessoryAgree.checked) {
-            Utils.showAlert('악세사리 및 배터리 분리 안내문을 읽고 확인 체크를 완료해주세요.', () => {
+            Utils.showAlert('배터리 및 액세서리 분리 안내문을 읽고 확인 체크를 완료해주세요.', () => {
                 openModal('modalAccessoryNotice');
             });
             return;

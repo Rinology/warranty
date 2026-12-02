@@ -855,6 +855,10 @@ document.addEventListener('DOMContentLoaded', function () {
             Utils.showAlert('이름을 입력해주세요.', () => { if (regUserName) regUserName.focus(); });
             return;
         }
+        if (!/^[가-힣a-zA-Z\s]+$/.test(userName)) {
+            Utils.showAlert('이름은 한글과 영문만 입력 가능합니다.', () => { if (regUserName) regUserName.focus(); });
+            return;
+        }
         if (!userPhone || userPhone.replace(/[^0-9]/g, '').length < 10) {
             Utils.showAlert('올바른 연락처를 입력해주세요.', () => { if (regUserPhone) regUserPhone.focus(); });
             return;

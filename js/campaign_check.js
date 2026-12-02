@@ -243,6 +243,8 @@ document.addEventListener('DOMContentLoaded', function () {
         tabRegistBtn.addEventListener('click', () => {
             if (currentStep === 4) {
                 resetCampaignFlow();
+            } else if (currentTab === 'regist' && currentStep > 1) {
+                showStep(1);
             }
             switchTab('regist');
         });
@@ -252,6 +254,9 @@ document.addEventListener('DOMContentLoaded', function () {
     if (topBackBtn) {
         topBackBtn.addEventListener('click', function () {
             if (currentTab === 'search') {
+                if (currentStep === 4) {
+                    resetCampaignFlow();
+                }
                 switchTab('regist');
             } else if (currentStep === 3) {
                 showStep(2);
@@ -928,7 +933,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (res.result !== 'success') {
                 if (!(res.message && res.message.includes('이미 안전성 검사 접수가 완료된') && window.GLOBAL_RETRY_COUNT > 0)) {
-                    Utils.showAlert(res.message || '접수 중 오류가 발생했습니다.');
+                    const isAlreadyRegistered = res.message && res.message.includes('이미 안전성 검사 접수가 완료된');
+                    Utils.showAlert(res.message || '접수 중 오류가 발생했습니다.', function () {
+                        if (isAlreadyRegistered) {
+                            resetCampaignFlow();
+                        }
+                    });
                     return;
                 }
             }

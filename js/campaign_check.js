@@ -535,9 +535,34 @@ document.addEventListener('DOMContentLoaded', function () {
             if (regVisitDate) {
                 regVisitDate.min = getTodayDateString();
             }
+            syncAvailableTimes();
         } else {
             if (regVisitDate) regVisitDate.value = '';
             if (regVisitTime) regVisitTime.value = '';
+            syncAvailableTimes();
+        }
+    }
+
+    function isPastTimeToday(timeStr) {
+        if (!timeStr) return false;
+        const [hh, mm] = timeStr.split(':').map(Number);
+        const now = new Date();
+        const selectedMinutes = hh * 60 + mm;
+        const nowMinutes = now.getHours() * 60 + now.getMinutes();
+        return selectedMinutes <= nowMinutes;
+    }
+
+    function syncAvailableTimes() {
+        if (!regVisitTime) return;
+        const isToday = regVisitDate && regVisitDate.value === getTodayDateString();
+        Array.from(regVisitTime.options).forEach(opt => {
+            if (!opt.value) return;
+            const disabled = isToday && isPastTimeToday(opt.value);
+            opt.disabled = disabled;
+            opt.hidden = disabled;
+        });
+        if (isToday && regVisitTime.value && isPastTimeToday(regVisitTime.value)) {
+            regVisitTime.value = '';
         }
     }
 
@@ -551,11 +576,20 @@ document.addEventListener('DOMContentLoaded', function () {
             } catch (err) {}
         });
         regVisitDate.addEventListener('change', function () {
-            if (isWeekendDate(this.value)) {
+            const todayStr = getTodayDateString();
+            if (this.value && this.value < todayStr) {
+                Utils.showAlert('오늘 이전 날짜는 선택할 수 없습니다.');
+                this.value = '';
+            } else if (isWeekendDate(this.value)) {
                 Utils.showAlert('주말(토·일)은 선택할 수 없습니다.\n평일(월~금) 날짜를 선택해주세요.');
                 this.value = '';
             }
+            syncAvailableTimes();
         });
+    }
+
+    if (regVisitTime) {
+        regVisitTime.addEventListener('focus', syncAvailableTimes);
     }
 
     // 기존에 남아있을 수 있는 임시 스토리지 정리 (공용 기기 개인정보 잔존 방지)
@@ -907,8 +941,13 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         if (needsDatetime) {
             const isFreight = replaceMethod === '화물';
+            const todayStr = getTodayDateString();
             if (!visitDate) {
                 Utils.showAlert(isFreight ? '도착 예정일을 선택해주세요.' : '방문 희망 날짜를 선택해주세요.', () => { if (regVisitDate) regVisitDate.focus(); });
+                return;
+            }
+            if (visitDate < todayStr) {
+                Utils.showAlert('오늘 이전 날짜는 선택할 수 없습니다.', () => { if (regVisitDate) regVisitDate.focus(); });
                 return;
             }
             if (isWeekendDate(visitDate)) {
@@ -917,6 +956,11 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             if (!visitTime) {
                 Utils.showAlert(isFreight ? '도착 예정 시간을 선택해주세요.' : '방문 희망 시간을 선택해주세요.', () => { if (regVisitTime) regVisitTime.focus(); });
+                return;
+            }
+            if (visitDate === todayStr && isPastTimeToday(visitTime)) {
+                syncAvailableTimes();
+                Utils.showAlert('현재 시간 이후의 시간대를 선택해주세요.', () => { if (regVisitTime) regVisitTime.focus(); });
                 return;
             }
         }

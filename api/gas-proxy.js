@@ -35,6 +35,7 @@ export default async function handler(req, res) {
 
   // 실제 로컬 개발 환경(프로덕션 제외)에서만 localhost 허용 및 reCAPTCHA 생략
   const isDevEnv = process.env.VERCEL_ENV !== 'production';
+  const isPreviewEnv = process.env.VERCEL_ENV === 'preview';
   const isLocal = isDevEnv && (
     requestOrigin.startsWith('http://localhost:') ||
     requestOrigin === 'http://localhost' ||
@@ -42,7 +43,17 @@ export default async function handler(req, res) {
     requestOrigin === 'http://127.0.0.1'
   );
 
-  if (!isLocal && (!requestOrigin || requestOrigin !== allowedOrigin)) {
+  // Vercel Preview 배포 환경에서는 본 프로젝트의 프리뷰 도메인(*.vercel.app)만 허용
+  const previewOrigins = [
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
+    process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : ''
+  ].filter(Boolean);
+  const isAllowedPreview = isPreviewEnv && (
+    previewOrigins.includes(requestOrigin) ||
+    /^https:\/\/warranty-cood-[a-z0-9-]+\.vercel\.app$/i.test(requestOrigin)
+  );
+
+  if (!isLocal && !isAllowedPreview && (!requestOrigin || requestOrigin !== allowedOrigin)) {
     return res.status(403).json({ result: "error", message: "Forbidden: Invalid Origin" });
   }
 

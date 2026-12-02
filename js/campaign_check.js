@@ -189,6 +189,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const regSerialImage = document.getElementById('regSerialImage');
     const regDamageImage = document.getElementById('regDamageImage');
     const btnCampaignSubmit = document.getElementById('btnCampaignSubmit');
+    const btnStep3Back = document.getElementById('btnStep3Back');
     const submitLoadingArea = document.getElementById('submitLoadingArea');
 
     // STEP 4: 완료 화면 요소
@@ -542,6 +543,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (regVisitDate) {
         regVisitDate.min = getTodayDateString();
+        regVisitDate.addEventListener('click', function () {
+            try {
+                if (typeof this.showPicker === 'function') {
+                    this.showPicker();
+                }
+            } catch (err) {}
+        });
         regVisitDate.addEventListener('change', function () {
             if (isWeekendDate(this.value)) {
                 Utils.showAlert('주말(토·일)은 선택할 수 없습니다.\n평일(월~금) 날짜를 선택해주세요.');
@@ -750,6 +758,24 @@ document.addEventListener('DOMContentLoaded', function () {
     if (regReceiveMethod) {
         regReceiveMethod.addEventListener('change', toggleAddressGroup);
     }
+
+    if (btnStep3Back) {
+        btnStep3Back.addEventListener('click', function () {
+            showStep(2);
+        });
+    }
+
+    [1, 2].forEach(stepNum => {
+        const tabEl = document.getElementById('step' + stepNum + '-tab');
+        if (tabEl) {
+            tabEl.style.cursor = 'pointer';
+            tabEl.addEventListener('click', function () {
+                if (currentStep > stepNum && currentStep < 4) {
+                    showStep(stepNum);
+                }
+            });
+        }
+    });
 
     if (btnCampaignCheck) btnCampaignCheck.addEventListener('click', checkCampaign);
     if (btnCampaignSubmit) btnCampaignSubmit.addEventListener('click', submitCampaignRegistration);

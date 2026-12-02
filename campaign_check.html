@@ -28,7 +28,11 @@
       font-family: inherit;
       box-sizing: border-box;
       outline: none;
+      cursor: pointer;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .campaign-page input[type="date"]::-webkit-calendar-picker-indicator {
+      cursor: pointer;
     }
     .campaign-page input[type="date"]:focus {
       border-color: var(--p-primary);
@@ -380,7 +384,10 @@
           </div>
         </div>
 
-        <button type="button" id="btnCampaignSubmit" class="submit-btn" style="margin-top: 16px;">예약하기</button>
+        <div class="step-btns" style="margin-top: 16px;">
+          <button type="button" id="btnStep3Back" class="back-btn" style="margin-top: 0;">이전</button>
+          <button type="button" id="btnCampaignSubmit" class="submit-btn" style="flex: 1; margin-top: 0;">예약하기</button>
+        </div>
 
         <div id="submitLoadingArea" class="loading-container" style="display: none;">
           <div class="spinner" style="border-top-color: #e67e22;"></div>

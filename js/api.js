@@ -1,4 +1,6 @@
 async function getRecaptchaToken(action) {
+    const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
     // 1. reCAPTCHA 스크립트 로딩 대기 (최대 3초, 500ms 간격)
     let retries = 6;
     while (typeof grecaptcha === 'undefined' && retries > 0) {
@@ -6,8 +8,9 @@ async function getRecaptchaToken(action) {
         retries--;
     }
 
-    // 2. 끝내 로딩 실패 시 에러 던지기 (API 호출 원천 차단)
+    // 2. 끝내 로딩 실패 시: 로컬 환경이면 더미 토큰으로 통과, 운영 환경이면 차단
     if (typeof grecaptcha === 'undefined') {
+        if (isLocalHost) return 'local-dev-bypass-token';
         throw new Error('reCAPTCHA 로드 실패. 인터넷 연결을 확인하거나 새로고침 해주세요.');
     }
 
@@ -15,9 +18,13 @@ async function getRecaptchaToken(action) {
     return new Promise((resolve, reject) => {
         grecaptcha.ready(function() {
             grecaptcha.execute(RECAPTCHA_SITE_KEY, {action: action}).then(function(token) {
-                if (!token) reject(new Error('보안 토큰 값이 비어있습니다.'));
+                if (!token) {
+                    if (isLocalHost) return resolve('local-dev-bypass-token');
+                    return reject(new Error('보안 토큰 값이 비어있습니다.'));
+                }
                 resolve(token);
-            }).catch((err) => {
+            }).catch(() => {
+                if (isLocalHost) return resolve('local-dev-bypass-token');
                 reject(new Error('보안 토큰 발급 실패. 새로고침 후 다시 시도해주세요.'));
             });
         });

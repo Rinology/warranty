@@ -5,7 +5,23 @@
 
 
 const API_URL = "/api/gas-proxy";
-const RECAPTCHA_SITE_KEY = "6Lc0MIgsAAAAAAW9nXcixoBAARNh4-xwxWIXOkRi"; 
+const CDN_URL = "https://cdn.xtron-guide.kr";
+const RECAPTCHA_SITE_KEY = "6Lc0MIgsAAAAAAW9nXcixoBAARNh4-xwxWIXOkRi";
+
+function resolveCdnUrl(path) {
+    return `${CDN_URL}/${String(path || '').replace(/^\/+/, '')}`;
+}
+
+function initCdnAssets() {
+    document.querySelectorAll('[data-cdn-href]').forEach((el) => {
+        const path = el.getAttribute('data-cdn-href');
+        if (path) el.setAttribute('href', resolveCdnUrl(path));
+    });
+    document.querySelectorAll('[data-cdn-src]').forEach((el) => {
+        const path = el.getAttribute('data-cdn-src');
+        if (path) el.setAttribute('src', resolveCdnUrl(path));
+    });
+}
 
 // Google reCAPTCHA v3 스크립트 동적 로드
 const recaptchaScript = document.createElement('script');
@@ -33,7 +49,7 @@ function initTheme() {
 function updateFooterLogo(isDark) {
     const logo = document.getElementById('footerLogo');
     if (logo) {
-        logo.src = isDark ? 'https://cdn.xtron-guide.kr/Common-logo/Xtron_x_Qualisports_Logo_White.webp' : 'https://cdn.xtron-guide.kr/Common-logo/Xtron_x_Qualisports_Logo_Black.webp';
+        logo.src = resolveCdnUrl(isDark ? 'Common-logo/Xtron_x_Qualisports_Logo_White.webp' : 'Common-logo/Xtron_x_Qualisports_Logo_Black.webp');
     }
 }
 
@@ -110,6 +126,7 @@ async function fetchWithRetry(url, options = {}, retries = 3, backoff = 1000) {
 
 // 보안 및 우클릭 방지 (문서 로드 시 자동 실행)
 document.addEventListener('DOMContentLoaded', () => {
+    initCdnAssets();
     initTheme(); // Initialize theme
 
     // Add Toggle Button Functionality if exists

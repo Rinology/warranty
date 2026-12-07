@@ -345,7 +345,8 @@ html {
   align-items: center;
   justify-content: center;
   margin-top: 15px;
-  background-color: #f8f9fa;
+  background-color: var(--p-bg-body);
+  border: 1px solid var(--p-border);
   padding: 20px;
   border-radius: 8px;
 }
@@ -373,12 +374,12 @@ html {
 .loading-msg {
   font-size: 13px;
   font-weight: 800;
-  color: var(--ci-dark);
+  color: var(--p-text-main);
 }
 
 .wait-msg {
   font-size: 11px;
-  color: #666;
+  color: var(--p-text-muted);
   margin-top: 3px;
 }
 
@@ -1313,16 +1314,16 @@ select:focus {
 }
 
 .back-btn {
-  background-color: #fff;
-  color: var(--p-text-sub);
+  background-color: var(--p-bg-body);
+  color: var(--p-text-main);
   border: 1px solid var(--p-border);
   flex: 1;
   max-width: 100px;
 }
 
 .back-btn:hover {
-  background-color: #f0f0f0;
-  border-color: #ccc;
+  background-color: var(--p-border);
+  border-color: var(--p-text-muted);
   color: var(--p-text-main);
 }
 

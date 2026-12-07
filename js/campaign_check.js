@@ -63,7 +63,7 @@ function showKakaoCopyModal(text, fallbackMessage) {
     if (modal && btnGoKakao) {
         modal.style.display = 'flex';
         btnGoKakao.onclick = function () {
-            // 모달의 '카카오톡으로 이동하기' 클릭 시점(신규 사용자 제스처)에 한 번 더 확실히 복사
+            // 모달의 '확인 완료 · 카카오톡 채널로 이동' 클릭 시점(신규 사용자 제스처)에 복사 + 즉시 이동
             if (text) {
                 tryExecCommandCopy(text);
                 if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -71,7 +71,10 @@ function showKakaoCopyModal(text, fallbackMessage) {
                 }
             }
             modal.style.display = 'none';
-            window.open(KAKAO_CHANNEL_URL, '_blank');
+            const opened = window.open(KAKAO_CHANNEL_URL, '_blank');
+            if (!opened) {
+                window.location.href = KAKAO_CHANNEL_URL;
+            }
         };
         if (btnCloseModal) {
             btnCloseModal.onclick = function () {

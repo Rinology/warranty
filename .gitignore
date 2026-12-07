@@ -16,3 +16,6 @@ gas.txt
 #GAS코드
 GAS.text
 GAS_migrate.text
+
+# 내부 온보딩/아키텍처 문서
+.archify/

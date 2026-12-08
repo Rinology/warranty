@@ -124,9 +124,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const serialInput = document.getElementById("serialNo");
     const serialCount = document.getElementById("serialCount");
     const serialError = document.getElementById("serialError");
-    const stepBadge = document.getElementById("stepBadge");
     const btnCheckSerial = document.getElementById("btnCheckSerial");
-    const btnStep2Next = document.getElementById("btnStep2Next");
 
     if (serialInput) {
         serialInput.addEventListener("input", function (e) {
@@ -137,21 +135,13 @@ document.addEventListener("DOMContentLoaded", function () {
             RegState.save();
 
             RegState.isSerialVerified = false;
-            if (btnStep2Next) {
-                btnStep2Next.disabled = true;
-                btnStep2Next.innerHTML = '먼저 조회해주세요 <span class="arrow">→</span>';
-                btnStep2Next.style.backgroundColor = "var(--p-border)";
-                btnStep2Next.style.color = "var(--p-text-ghost)";
-                btnStep2Next.style.cursor = "not-allowed";
-            }
             if (serialError) serialError.style.display = "none";
 
             this.classList.add("highlight-input");
-            if (stepBadge) stepBadge.style.display = "block";
 
             if (serialCount) {
                 const len = sanitized.length;
-                serialCount.innerText = `${len}자`;
+                serialCount.innerText = `${len}/15자`;
                 if (len === 0) {
                     serialCount.style.color = "#888"; serialCount.style.fontWeight = "normal";
                 } else if (len < 15) {
@@ -221,18 +211,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function runSerialCheck() {
         const val = serialInput.value.trim();
-        if (val.length === 0) return Utils.showAlert("차대번호를 입력해주세요.");
-        if (val.length !== 15) return Utils.showAlert("차대번호는 정확히 15자리를 입력해주세요.");
+        if (val.length === 0) return Utils.showAlert("차대번호를 입력해주세요.", () => serialInput.focus());
+        if (val.length !== 15) return Utils.showAlert("차대번호는 정확히 15자리를 입력해주세요.", () => serialInput.focus());
 
         serialError.style.display = "block";
         serialError.style.color = "var(--p-primary)";
         serialError.innerText = "확인 중...";
         btnCheckSerial.disabled = true;
-        btnCheckSerial.innerText = "...";
+        btnCheckSerial.innerText = "조회 중...";
 
         RegAPI.checkSerial(val).then(d => {
             btnCheckSerial.disabled = false;
-            btnCheckSerial.innerText = "조회";
+            btnCheckSerial.innerText = "조회하기";
 
             if (d.status === "ok") {
                 RegState.isSerialVerified = true;
@@ -247,36 +237,26 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
 
                 serialInput.classList.remove("highlight-input");
-                if (stepBadge) stepBadge.style.display = "none";
-
-                if (btnStep2Next) {
-                    btnStep2Next.disabled = false;
-                    btnStep2Next.innerHTML = '인증 완료! 다음 단계로 <span class="arrow">→</span>';
-                    btnStep2Next.style.backgroundColor = "var(--p-primary)";
-                    btnStep2Next.style.color = "#fff";
-                    btnStep2Next.style.cursor = "pointer";
-                }
+                window.nextStep(2);
             } else {
                 RegState.isSerialVerified = false;
+                const failMsg = d.message || "유효하지 않은 차대번호입니다. 다시 확인 후 입력해주세요.";
                 serialError.style.color = "#e74c3c";
-                serialError.innerText = "❌ " + d.message;
-                if (btnStep2Next) {
-                    btnStep2Next.disabled = true;
-                    btnStep2Next.innerHTML = '조회 실패 <span class="arrow">→</span>';
-                    btnStep2Next.style.backgroundColor = "var(--p-border)";
-                    btnStep2Next.style.color = "var(--p-text-ghost)";
-                }
+                serialError.innerText = "❌ " + failMsg;
+                Utils.showAlert(failMsg, () => serialInput.focus());
             }
         }).catch(e => {
             btnCheckSerial.disabled = false;
-            btnCheckSerial.innerText = "조회";
+            btnCheckSerial.innerText = "조회하기";
+            let errMsg = "서버 통신 오류. 다시 시도해주세요.";
             if (e.message && (e.message.includes("reCAPTCHA") || e.message.includes("보안 토큰"))) {
-                serialError.innerText = "❌ " + e.message;
+                errMsg = e.message;
             } else if (e.status >= 400 && e.status < 500) {
-                serialError.innerText = "❌ 조회 권한이 거부되었습니다.";
-            } else {
-                serialError.innerText = "서버 통신 오류. 다시 시도해주세요.";
+                errMsg = "조회 권한이 거부되었습니다.";
             }
+            serialError.style.color = "#e74c3c";
+            serialError.innerText = "❌ " + errMsg;
+            Utils.showAlert(errMsg);
         });
     }
 

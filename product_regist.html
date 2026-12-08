@@ -25,12 +25,12 @@
     <div class="stepper-wrapper">
       <div class="step-item active" id="step1-tab">
         <div class="step-circle">1</div>
-        <div class="step-label">약관 동의</div>
+        <div class="step-label">제품 인증</div>
       </div>
       <div class="step-line"></div>
       <div class="step-item" id="step2-tab">
         <div class="step-circle">2</div>
-        <div class="step-label">제품 인증</div>
+        <div class="step-label">약관 동의</div>
       </div>
       <div class="step-line"></div>
       <div class="step-item" id="step3-tab">
@@ -41,8 +41,30 @@
 
     <form id="registForm">
 
-      <!-- STEP 1: Terms -->
+      <!-- STEP 1: Product Auth -->
       <div class="form-step active" id="step1">
+        <div class="step-title">제품의 차대번호를 입력해주세요.</div>
+        <div class="form-group">
+          <label for="serialNo">차대번호 위치안내입니다. <span class="required-mark">*</span></label>
+          <div class="serial-guide-box" style="text-align: center; margin-bottom: 15px;">
+            <img data-cdn-src="vin-registration/Serial_Number_Location_v1.webp" alt="차대번호 예시" style="width: 100%; border-radius: 8px;">
+            <div class="serial-guide-text" style="margin-top: 10px;">💡 제품별로 차대번호 각인 위치가 다릅니다.</div>
+          </div>
+
+          <input type="text" id="serialNo" class="highlight-input" placeholder="차대번호는 숫자만 입력해주세요."
+            autocomplete="off" inputmode="numeric" pattern="[0-9]*" maxlength="15">
+
+          <div id="serialCount" style="text-align: left; font-size: 13px; color: #888; margin-top: 5px;">0/15자</div>
+
+          <p id="serialError" class="error-msg"></p>
+        </div>
+        <div class="step-btns">
+          <button type="button" id="btnCheckSerial" class="next-btn">조회하기</button>
+        </div>
+      </div>
+
+      <!-- STEP 2: Terms -->
+      <div class="form-step" id="step2">
         <div class="step-title">서비스 이용을 위해 약관에 동의해주세요.</div>
         <div class="terms-container">
           <div class="terms-header">
@@ -77,59 +99,33 @@
           </div>
         </div>
         <div class="step-btns">
-          <button type="button" class="next-btn" onclick="nextStep(2)">다음 단계로 <span class="arrow">→</span></button>
-        </div>
-      </div>
-
-      <!-- STEP 2: Product Auth -->
-      <div class="form-step" id="step2">
-        <div class="step-title">제품의 차대번호를 입력해주세요.</div>
-        <div class="form-group">
-          <label for="serialNo">차대번호 위치안내입니다. <span class="required-mark">*</span></label>
-          <div class="serial-guide-box" style="text-align: center; margin-bottom: 15px;">
-            <img data-cdn-src="vin-registration/Serial_Number_Location_v1.webp" alt="차대번호 예시" style="width: 100%; border-radius: 8px;">
-            <div class="serial-guide-text" style="margin-top: 10px;">💡 제품별로 차대번호 각인 위치가 다릅니다.</div>
-          </div>
-
-          <div class="input-wrapper">
-            <div id="stepBadge" class="step-badge">조회 버튼을 눌러주세요</div>
-            <input type="text" id="serialNo" class="highlight-input" placeholder="차대번호는 숫자만 입력해주세요."
-              autocomplete="off" inputmode="numeric" pattern="[0-9]*" maxlength="15">
-            <button type="button" id="btnCheckSerial" class="check-btn">조회</button>
-          </div>
-
-          <div id="serialCount" style="text-align: left; font-size: 13px; color: #888; margin-top: 5px;">0자</div>
-
-          <p id="serialError" class="error-msg"></p>
-        </div>
-        <div class="step-btns">
-          <!-- <button type="button" class="back-btn" onclick="nextStep(1)">이전</button> -->
-          <button type="button" class="next-btn" id="btnStep2Next" onclick="nextStep(3)" disabled>인증 완료 및 다음 <span
-              class="arrow">→</span></button>
+          <button type="button" class="next-btn" onclick="nextStep(3)">동의하고 다음 <span class="arrow">→</span></button>
         </div>
       </div>
 
       <!-- STEP 3: User Info & Receipt -->
       <div class="form-step" id="step3">
         <div class="step-title">상세 구매 정보를 입력해주세요.</div>
-        <div class="form-row">
-          <div class="form-group"><label for="userName">이름 <span class="required-mark">*</span></label><input
-              type="text" id="userName" placeholder="성함 입력" autocomplete="off"></div>
-          <div class="form-group"><label for="userPhone">전화번호 <span class="required-mark">*</span></label><input
-              type="text" id="userPhone" placeholder="010-0000-0000" maxlength="13" autocomplete="off"></div>
+        <div class="form-group">
+          <label for="userName">이름 <span class="required-mark">*</span></label>
+          <input type="text" id="userName" placeholder="성함 입력" autocomplete="off">
         </div>
-        <div class="form-row">
-          <div class="form-group"><label for="productSelect">구입 제품 모델 <span
-                class="required-mark">*</span></label><select id="productSelect">
-              <option value="">불러오는 중...</option>
-            </select></div>
-          <div class="form-group">
-            <label for="storeInput">구입 매장 (검색) <span class="required-mark">*</span></label>
-            <input type="text" id="storeInput" placeholder="매장명 또는 주소 검색" autocomplete="off">
-            <input type="hidden" id="storeCode">
-            <ul id="suggestions" class="suggestions-list"></ul>
-            <div id="storeInfoDisplay" class="store-info-display"></div>
-          </div>
+        <div class="form-group">
+          <label for="userPhone">전화번호 <span class="required-mark">*</span></label>
+          <input type="text" id="userPhone" placeholder="010-0000-0000" maxlength="13" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label for="productSelect">구입 제품 모델 <span class="required-mark">*</span></label>
+          <select id="productSelect">
+            <option value="">불러오는 중...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="storeInput">구입 매장 (검색) <span class="required-mark">*</span></label>
+          <input type="text" id="storeInput" placeholder="매장명 또는 주소 검색" autocomplete="off">
+          <input type="hidden" id="storeCode">
+          <ul id="suggestions" class="suggestions-list"></ul>
+          <div id="storeInfoDisplay" class="store-info-display"></div>
         </div>
         <div class="form-group">
           <div style="display: flex; gap: 16px; align-items: flex-start;">

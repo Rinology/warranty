@@ -1,15 +1,15 @@
 const RegValidation = {
     step1: function () {
-        if (!RegState.formData.service) { Utils.showAlert("서비스 이용약관에 동의해주세요."); return false; }
-        if (!RegState.formData.privacy) { Utils.showAlert("개인정보 수집 및 이용에 동의해주세요."); return false; }
-        if (!RegState.formData.thirdParty) { Utils.showAlert("개인정보 제3자 제공에 동의해주세요."); return false; }
-        if (!RegState.formData.transfer) { Utils.showAlert("개인정보 국외 이전 동의가 필요합니다."); return false; }
+        if (!RegState.formData.serialNo) { Utils.showAlert("차대번호를 입력해주세요."); return false; }
+        if (!RegState.isSerialVerified) { Utils.showAlert("차대번호 '조회하기' 버튼을 눌러 정품 인증을 완료해주세요."); return false; }
         return true;
     },
 
     step2: function () {
-        if (!RegState.formData.serialNo) { Utils.showAlert("차대번호를 입력해주세요."); return false; }
-        if (!RegState.isSerialVerified) { Utils.showAlert("차대번호 '조회' 버튼을 눌러 정품 인증을 완료해주세요."); return false; }
+        if (!RegState.formData.service) { Utils.showAlert("서비스 이용약관에 동의해주세요."); return false; }
+        if (!RegState.formData.privacy) { Utils.showAlert("개인정보 수집 및 이용에 동의해주세요."); return false; }
+        if (!RegState.formData.thirdParty) { Utils.showAlert("개인정보 제3자 제공에 동의해주세요."); return false; }
+        if (!RegState.formData.transfer) { Utils.showAlert("개인정보 국외 이전 동의가 필요합니다."); return false; }
         return true;
     },
 

@@ -309,36 +309,34 @@
           </div>
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label for="regUserName">이름 <span class="required-mark">*</span></label>
-            <input type="text" id="regUserName" placeholder="성함 입력" autocomplete="name">
-          </div>
-          <div class="form-group">
-            <label for="regUserPhone">연락처 <span class="required-mark">*</span></label>
-            <input type="text" id="regUserPhone" placeholder="010-0000-0000" maxlength="13" inputmode="numeric" autocomplete="tel">
-          </div>
+        <div class="form-group">
+          <label for="regUserName">이름 <span class="required-mark">*</span></label>
+          <input type="text" id="regUserName" placeholder="성함 입력" autocomplete="name">
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label for="regFrameColor">현재 프레임 색상 <span class="required-mark">*</span></label>
-            <select id="regFrameColor">
-              <option value="">색상 선택</option>
-              <option value="블랙">블랙</option>
-              <option value="그레이">그레이</option>
-              <option value="화이트">화이트</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="regReplaceMethod">교체 방법 <span class="required-mark">*</span></label>
-            <select id="regReplaceMethod">
-              <option value="">선택해주세요</option>
-              <option value="택배">택배</option>
-              <option value="방문">방문</option>
-              <option value="화물">화물</option>
-            </select>
-          </div>
+        <div class="form-group">
+          <label for="regUserPhone">연락처 <span class="required-mark">*</span></label>
+          <input type="text" id="regUserPhone" placeholder="010-0000-0000" maxlength="13" inputmode="numeric" autocomplete="tel">
+        </div>
+
+        <div class="form-group">
+          <label for="regFrameColor">현재 프레임 색상 <span class="required-mark">*</span></label>
+          <select id="regFrameColor">
+            <option value="">색상 선택</option>
+            <option value="블랙">블랙</option>
+            <option value="그레이">그레이</option>
+            <option value="화이트">화이트</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="regReplaceMethod">교체 방법 <span class="required-mark">*</span></label>
+          <select id="regReplaceMethod">
+            <option value="">선택해주세요</option>
+            <option value="택배">택배</option>
+            <option value="방문">방문</option>
+            <option value="화물">화물</option>
+          </select>
         </div>
 
         <div class="form-group" id="receiveMethodGroup" style="display: none;">
@@ -406,25 +404,6 @@
           </div>
         </div>
 
-        <div class="form-group" style="margin-top: 16px;">
-          <label>제품 입고 전 필수 안내 확인 <span class="required-mark">*</span></label>
-          <div class="terms-container" style="margin-bottom: 6px;">
-            <div class="terms-body" style="padding: 8px 16px;">
-              <div class="terms-row" style="border-bottom: none; padding: 6px 0;">
-                <label for="regAccessoryAgree">
-                  <input type="checkbox" id="regAccessoryAgree">
-                  배터리 및 액세서리 분리 후 본체만 발송(입고) 안내 확인
-                  <span class="badge-req">(필수)</span>
-                </label>
-                <button type="button" id="btnViewAccessoryNotice" class="btn-view-term">내용보기</button>
-              </div>
-            </div>
-          </div>
-          <div style="font-size: 12px; color: #e65100; font-weight: 600;">
-            * 안내문을 반드시 열어 확인하셔야 체크가 완료됩니다.
-          </div>
-        </div>
-
         <div class="form-group">
           <div style="display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap;">
             <div style="flex: 1; min-width: 180px;">
@@ -446,6 +425,25 @@
           </div>
           <div class="file-info-text" style="margin-top: 8px; font-size: 12px; color: #888;">
             * 차대번호 사진은 필수이며, 파손 부위가 있는 경우 파손예상부위 사진을 함께 첨부해 주세요. (3MB 이하의 JPG, JPEG, PNG 이미지)
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 16px;">
+          <label>제품 입고 전 필수 안내 확인 <span class="required-mark">*</span></label>
+          <div class="terms-container" style="margin-bottom: 6px;">
+            <div class="terms-body" style="padding: 8px 16px;">
+              <div class="terms-row" style="border-bottom: none; padding: 6px 0;">
+                <label for="regAccessoryAgree">
+                  <input type="checkbox" id="regAccessoryAgree">
+                  배터리 및 액세서리 분리 후 본체만 발송(입고) 안내 확인
+                  <span class="badge-req">(필수)</span>
+                </label>
+                <button type="button" id="btnViewAccessoryNotice" class="btn-view-term">내용보기</button>
+              </div>
+            </div>
+          </div>
+          <div style="font-size: 12px; color: #e65100; font-weight: 600;">
+            * 안내문을 반드시 열어 확인하셔야 체크가 완료됩니다.
           </div>
         </div>
 

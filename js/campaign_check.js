@@ -3,7 +3,8 @@ const CAMPAIGN_STORAGE_KEY = 'campaign_temp_regist';
 
 // 기본 거래처 (내부 거래처 코드는 GAS에서 처리)
 const CAMPAIGN_CONFIG = {
-    defaultStoreName: '퀄리스포츠'
+    defaultStoreName: '퀄리스포츠',
+    minVisitDate: '2026-12-14'
 };
 
 function escapeHtml(str) {
@@ -493,6 +494,12 @@ document.addEventListener('DOMContentLoaded', function () {
         return `${yyyy}-${mm}-${dd}`;
     }
 
+    function getMinVisitDateString() {
+        const todayStr = getTodayDateString();
+        const minCfg = CAMPAIGN_CONFIG.minVisitDate || '';
+        return (minCfg && minCfg > todayStr) ? minCfg : todayStr;
+    }
+
     function isWeekendDate(dateStr) {
         if (!dateStr) return false;
         const [y, m, d] = dateStr.split('-').map(Number);
@@ -537,7 +544,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     : '※ 평일 10:00 ~ 17:00 선택 가능합니다. (주말 및 점심시간 13:00 ~ 14:00 제외)<br>※ 매장 상황에 따라 제품을 맡기고 가셔야 할 수 있습니다.<br>※ 예약이 꽉 찬 경우 일정이 조율될 수 있으며, 조율이 필요한 경우 카카오톡 채널로 안내드립니다.';
             }
             if (regVisitDate) {
-                regVisitDate.min = getTodayDateString();
+                regVisitDate.min = getMinVisitDateString();
             }
             syncAvailableTimes();
         } else {
@@ -571,7 +578,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     if (regVisitDate) {
-        regVisitDate.min = getTodayDateString();
+        regVisitDate.min = getMinVisitDateString();
         regVisitDate.addEventListener('click', function () {
             try {
                 if (typeof this.showPicker === 'function') {
@@ -581,7 +588,11 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         regVisitDate.addEventListener('change', function () {
             const todayStr = getTodayDateString();
-            if (this.value && this.value < todayStr) {
+            const minCfg = CAMPAIGN_CONFIG.minVisitDate || '';
+            if (this.value && minCfg && this.value < minCfg && minCfg > todayStr) {
+                Utils.showAlert('방문 및 화물 접수는 2026년 12월 14일(월)부터 선택 가능합니다.');
+                this.value = '';
+            } else if (this.value && this.value < todayStr) {
                 Utils.showAlert('오늘 이전 날짜는 선택할 수 없습니다.');
                 this.value = '';
             } else if (isWeekendDate(this.value)) {
@@ -946,8 +957,13 @@ document.addEventListener('DOMContentLoaded', function () {
         if (needsDatetime) {
             const isFreight = replaceMethod === '화물';
             const todayStr = getTodayDateString();
+            const minCfg = CAMPAIGN_CONFIG.minVisitDate || '';
             if (!visitDate) {
                 Utils.showAlert(isFreight ? '도착 예정일을 선택해주세요.' : '방문 희망 날짜를 선택해주세요.', () => { if (regVisitDate) regVisitDate.focus(); });
+                return;
+            }
+            if (minCfg && visitDate < minCfg && minCfg > todayStr) {
+                Utils.showAlert('방문 및 화물 접수는 2026년 12월 14일(월)부터 선택 가능합니다.', () => { if (regVisitDate) regVisitDate.focus(); });
                 return;
             }
             if (visitDate < todayStr) {

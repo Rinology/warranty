@@ -550,9 +550,15 @@ document.addEventListener('DOMContentLoaded', function () {
         } else {
             if (regVisitDate) regVisitDate.value = '';
             if (regVisitTime) regVisitTime.value = '';
+            cachedSlotDate = '';
+            cachedSlotMap = null;
             syncAvailableTimes();
         }
     }
+
+    let cachedSlotDate = '';
+    let cachedSlotMap = null;
+    let slotFetchSeq = 0;
 
     function isPastTimeToday(timeStr) {
         if (!timeStr) return false;
@@ -565,15 +571,75 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function syncAvailableTimes() {
         if (!regVisitTime) return;
-        const isToday = regVisitDate && regVisitDate.value === getTodayDateString();
+        const selectedDate = regVisitDate ? regVisitDate.value : '';
+        const isToday = selectedDate && selectedDate === getTodayDateString();
+        const hasSlotData = Boolean(selectedDate && cachedSlotDate === selectedDate && cachedSlotMap);
+        let selectedOptionInvalid = false;
+
         Array.from(regVisitTime.options).forEach(opt => {
             if (!opt.value) return;
-            const disabled = isToday && isPastTimeToday(opt.value);
-            opt.disabled = disabled;
-            opt.hidden = disabled;
+            if (!opt.dataset.baseText) {
+                opt.dataset.baseText = opt.textContent;
+            }
+            const baseText = opt.dataset.baseText;
+            const hour = opt.value.split(':')[0];
+            const isPast = Boolean(isToday && isPastTimeToday(opt.value));
+            const isClosed = Boolean(hasSlotData && cachedSlotMap[hour] && cachedSlotMap[hour].closed);
+
+            opt.disabled = isPast || isClosed;
+            opt.hidden = isPast;
+            opt.textContent = isClosed ? `${baseText} (마감)` : baseText;
+
+            if (regVisitTime.value === opt.value && opt.disabled) {
+                selectedOptionInvalid = true;
+            }
         });
-        if (isToday && regVisitTime.value && isPastTimeToday(regVisitTime.value)) {
+        if (selectedOptionInvalid) {
             regVisitTime.value = '';
+        }
+    }
+
+    async function loadSafetySlotsForDate(dateStr) {
+        if (!regVisitTime) return;
+        if (!dateStr) {
+            cachedSlotDate = '';
+            cachedSlotMap = null;
+            syncAvailableTimes();
+            return;
+        }
+
+        const seq = ++slotFetchSeq;
+        const defaultOpt = regVisitTime.options[0];
+        regVisitTime.disabled = true;
+        if (defaultOpt) defaultOpt.textContent = '예약 가능 시간 확인 중...';
+
+        try {
+            const res = await RegAPI.getSafetySlots(dateStr);
+            if (seq !== slotFetchSeq) return;
+
+            if (res && res.status === 'success' && res.slots) {
+                cachedSlotDate = dateStr;
+                cachedSlotMap = res.slots;
+                const allClosed = Object.values(res.slots).length > 0 && Object.values(res.slots).every(s => s.closed);
+                syncAvailableTimes();
+                if (allClosed) {
+                    Utils.showAlert('선택하신 날짜는 모든 시간대 예약이 마감되었습니다.\n다른 날짜를 선택해주세요.');
+                }
+            } else {
+                cachedSlotDate = '';
+                cachedSlotMap = null;
+                syncAvailableTimes();
+            }
+        } catch (err) {
+            if (seq !== slotFetchSeq) return;
+            cachedSlotDate = '';
+            cachedSlotMap = null;
+            syncAvailableTimes();
+        } finally {
+            if (seq === slotFetchSeq) {
+                if (defaultOpt) defaultOpt.textContent = '시간 선택';
+                regVisitTime.disabled = false;
+            }
         }
     }
 
@@ -599,7 +665,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 Utils.showAlert('주말(토·일)은 선택할 수 없습니다.\n평일(월~금) 날짜를 선택해주세요.');
                 this.value = '';
             }
-            syncAvailableTimes();
+            loadSafetySlotsForDate(this.value);
         });
     }
 
@@ -983,6 +1049,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 Utils.showAlert('현재 시간 이후의 시간대를 선택해주세요.', () => { if (regVisitTime) regVisitTime.focus(); });
                 return;
             }
+            const visitHour = visitTime.split(':')[0];
+            if (cachedSlotDate === visitDate && cachedSlotMap && cachedSlotMap[visitHour] && cachedSlotMap[visitHour].closed) {
+                syncAvailableTimes();
+                Utils.showAlert('선택하신 시간대는 예약이 마감되었습니다. 다른 시간대를 선택해주세요.', () => { if (regVisitTime) regVisitTime.focus(); });
+                return;
+            }
         }
         if (!hasReadAccessoryNotice || !regAccessoryAgree || !regAccessoryAgree.checked) {
             Utils.showAlert('배터리 및 액세서리 분리 안내문을 읽고 확인 체크를 완료해주세요.', () => {
@@ -1029,9 +1101,13 @@ document.addEventListener('DOMContentLoaded', function () {
             if (res.result !== 'success') {
                 if (!(res.message && res.message.includes('이미 안전성 검사 접수가 완료된') && window.GLOBAL_RETRY_COUNT > 0)) {
                     const isAlreadyRegistered = res.message && res.message.includes('이미 안전성 검사 접수가 완료된');
+                    const isSlotFull = res.code === 'SLOT_FULL';
                     Utils.showAlert(res.message || '접수 중 오류가 발생했습니다.', function () {
                         if (isAlreadyRegistered) {
                             resetCampaignFlow();
+                        } else if (isSlotFull && visitDate) {
+                            loadSafetySlotsForDate(visitDate);
+                            if (regVisitTime) regVisitTime.focus();
                         }
                     });
                     return;

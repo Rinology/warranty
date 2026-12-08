@@ -50,6 +50,12 @@ const RegAPI = {
         return fetchWithRetry(`${API_URL}?type=safety_check&no=${serialNo}`, { headers }, 2);
     },
 
+    getSafetySlots: async function (dateStr) {
+        const token = await getRecaptchaToken('getSafetySlots');
+        const headers = { 'x-recaptcha-token': token };
+        return fetchWithRetry(`${API_URL}?type=safety_slots&date=${encodeURIComponent(dateStr)}`, { headers }, 2);
+    },
+
     searchCampaign: async function (name, phone) {
         const token = await getRecaptchaToken('searchCampaign');
         const headers = { 'x-recaptcha-token': token };

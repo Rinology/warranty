@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>안전성 진단 캠페인</title>
   <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <meta name="theme-color" content="#e67e22">
   <link rel="icon" data-cdn-href="Common-logo/X_logo_black_v2.webp">
   <style>
@@ -26,7 +27,8 @@
       --p-shadow-hover: rgba(245, 158, 11, 0.4);
       --ci-blue: #f59e0b;
     }
-    .campaign-page input[type="date"] {
+    .campaign-page input[type="date"],
+    .campaign-page .visit-date-input {
       width: 100%;
       padding: 14px;
       border: 1px solid var(--p-border);
@@ -43,9 +45,60 @@
     .campaign-page input[type="date"]::-webkit-calendar-picker-indicator {
       cursor: pointer;
     }
-    .campaign-page input[type="date"]:focus {
+    .campaign-page input[type="date"]:focus,
+    .campaign-page .visit-date-input:focus {
       border-color: var(--p-primary);
       box-shadow: 0 0 0 3px var(--p-shadow);
+    }
+    .campaign-page .visit-date-input:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+    .flatpickr-day.selected,
+    .flatpickr-day.selected:hover {
+      background: #e67e22;
+      border-color: #e67e22;
+      color: #ffffff;
+    }
+    .flatpickr-day.today {
+      border-color: #e67e22;
+    }
+    .flatpickr-day.flatpickr-disabled,
+    .flatpickr-day.flatpickr-disabled:hover {
+      color: rgba(148, 163, 184, 0.45);
+      cursor: not-allowed;
+    }
+    body.dark-mode .flatpickr-calendar {
+      background: #1f2937;
+      border-color: #374151;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+    body.dark-mode .flatpickr-months .flatpickr-month,
+    body.dark-mode .flatpickr-current-month .flatpickr-monthDropdown-months,
+    body.dark-mode .flatpickr-weekdays,
+    body.dark-mode span.flatpickr-weekday,
+    body.dark-mode .flatpickr-months .flatpickr-prev-month,
+    body.dark-mode .flatpickr-months .flatpickr-next-month {
+      color: #f3f4f6;
+      fill: #f3f4f6;
+    }
+    body.dark-mode .flatpickr-day {
+      color: #e5e7eb;
+    }
+    body.dark-mode .flatpickr-day:hover {
+      background: #374151;
+      border-color: #374151;
+    }
+    body.dark-mode .flatpickr-day.selected,
+    body.dark-mode .flatpickr-day.selected:hover {
+      background: #f59e0b;
+      border-color: #f59e0b;
+      color: #111827;
+      font-weight: 700;
+    }
+    body.dark-mode .flatpickr-day.flatpickr-disabled,
+    body.dark-mode .flatpickr-day.flatpickr-disabled:hover {
+      color: rgba(156, 163, 175, 0.3);
     }
     .campaign-tabs {
       display: flex;
@@ -324,7 +377,7 @@
           <div class="form-row">
             <div class="form-group" style="margin-bottom: 0;">
               <label for="regVisitDate"><span id="visitDateLabelText">방문 희망 날짜 (평일)</span> <span class="required-mark">*</span></label>
-              <input type="date" id="regVisitDate">
+              <input type="text" id="regVisitDate" class="visit-date-input" placeholder="날짜를 선택해주세요" readonly>
             </div>
             <div class="form-group" style="margin-bottom: 0;">
               <label for="regVisitTime"><span id="visitTimeLabelText">방문 희망 시간</span> <span class="required-mark">*</span></label>
@@ -671,6 +724,8 @@
   <script src="./js/common.js"></script>
   <script src="./js/utils.js"></script>
   <script src="./js/api.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/ko.js"></script>
   <script src="./js/campaign_check.js"></script>
 </body>
 

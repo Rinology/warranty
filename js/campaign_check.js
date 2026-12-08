@@ -243,6 +243,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (panelSearch) panelSearch.classList.toggle('active', !isRegist);
         updateTopBackBtn();
         window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        if (step === 2) {
+            loadClosedDatesIfNeeded(false);
+        }
     }
 
     if (tabRegistBtn) {
@@ -292,6 +296,10 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         updateTopBackBtn();
         window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        if (step === 2) {
+            loadClosedDatesIfNeeded(false);
+        }
     }
 
     // 거래처정보 시트에서 퀄리스포츠 주소/연락처 조회 후 정품등록센터 스타일로 표시
@@ -546,9 +554,15 @@ document.addEventListener('DOMContentLoaded', function () {
             if (regVisitDate) {
                 regVisitDate.min = getMinVisitDateString();
             }
+            initVisitDatePicker();
+            loadClosedDatesIfNeeded(false);
             syncAvailableTimes();
         } else {
-            if (regVisitDate) regVisitDate.value = '';
+            if (visitDatePicker) {
+                visitDatePicker.clear();
+            } else if (regVisitDate) {
+                regVisitDate.value = '';
+            }
             if (regVisitTime) regVisitTime.value = '';
             cachedSlotDate = '';
             cachedSlotMap = null;
@@ -559,6 +573,92 @@ document.addEventListener('DOMContentLoaded', function () {
     let cachedSlotDate = '';
     let cachedSlotMap = null;
     let slotFetchSeq = 0;
+    let visitDatePicker = null;
+    let closedDatesSet = new Set();
+    let closedDatesLoaded = false;
+    let closedDatesFetchedAt = 0;
+    let closedDatesLoadingPromise = null;
+    let defaultAllClosed = false;
+
+    function formatDateObjLocal(dateObj) {
+        const yyyy = dateObj.getFullYear();
+        const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const dd = String(dateObj.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function isVisitDateDisabled(date) {
+        const day = date.getDay();
+        if (day === 0 || day === 6) return true;
+        if (defaultAllClosed) return true;
+        return closedDatesSet.has(formatDateObjLocal(date));
+    }
+
+    function refreshVisitDatePickerState() {
+        if (!visitDatePicker) return;
+        visitDatePicker.set('minDate', getMinVisitDateString());
+        visitDatePicker.set('disable', [isVisitDateDisabled]);
+        if (regVisitDate && regVisitDate.value && (defaultAllClosed || closedDatesSet.has(regVisitDate.value))) {
+            visitDatePicker.clear();
+        }
+    }
+
+    function initVisitDatePicker() {
+        if (!regVisitDate || typeof flatpickr !== 'function') return;
+        const minDateStr = getMinVisitDateString();
+        if (visitDatePicker) {
+            refreshVisitDatePickerState();
+            return;
+        }
+        visitDatePicker = flatpickr(regVisitDate, {
+            locale: (flatpickr.l10ns && flatpickr.l10ns.ko) ? flatpickr.l10ns.ko : 'default',
+            dateFormat: 'Y-m-d',
+            minDate: minDateStr,
+            disableMobile: true,
+            disable: [isVisitDateDisabled],
+            onOpen: function () {
+                if (!closedDatesLoaded || (Date.now() - closedDatesFetchedAt > 30000)) {
+                    loadClosedDatesIfNeeded(true);
+                }
+            },
+            onChange: function (selectedDates, dateStr) {
+                loadSafetySlotsForDate(dateStr);
+            }
+        });
+    }
+
+    async function loadClosedDatesIfNeeded(forceRefresh) {
+        if (!regVisitDate) return;
+        if (closedDatesLoaded && !forceRefresh) return;
+        if (closedDatesLoadingPromise) return closedDatesLoadingPromise;
+
+        const firstLoad = !closedDatesLoaded;
+        if (firstLoad) {
+            regVisitDate.disabled = true;
+            regVisitDate.placeholder = '예약 가능 날짜 확인 중...';
+        }
+        closedDatesLoadingPromise = (async () => {
+            try {
+                const res = await RegAPI.getSafetyClosedDates();
+                if (res && res.status === 'success') {
+                    closedDatesSet = new Set(Array.isArray(res.closedDates) ? res.closedDates : []);
+                    defaultAllClosed = Boolean(res.defaultClosed);
+                    closedDatesLoaded = true;
+                    closedDatesFetchedAt = Date.now();
+                    refreshVisitDatePickerState();
+                }
+            } catch (err) {
+                // 마감일 조회 실패 시 기존 날짜/시간별 검증으로 폴백
+            } finally {
+                closedDatesLoadingPromise = null;
+                if (firstLoad) {
+                    regVisitDate.disabled = false;
+                    regVisitDate.placeholder = '날짜를 선택해주세요';
+                }
+            }
+        })();
+        return closedDatesLoadingPromise;
+    }
 
     function isPastTimeToday(timeStr) {
         if (!timeStr) return false;
@@ -618,13 +718,25 @@ document.addEventListener('DOMContentLoaded', function () {
             if (seq !== slotFetchSeq) return;
 
             if (res && res.status === 'success' && res.slots) {
+                const allClosed = Object.values(res.slots).length > 0 && Object.values(res.slots).every(s => s.closed);
+                if (allClosed) {
+                    closedDatesSet.add(dateStr);
+                    if (visitDatePicker) {
+                        refreshVisitDatePickerState();
+                        visitDatePicker.clear();
+                    } else if (regVisitDate) {
+                        regVisitDate.value = '';
+                    }
+                    if (regVisitTime) regVisitTime.value = '';
+                    cachedSlotDate = '';
+                    cachedSlotMap = null;
+                    syncAvailableTimes();
+                    Utils.showAlert('선택하신 날짜는 모든 시간대 예약이 마감되었습니다.\n다른 날짜를 선택해주세요.');
+                    return;
+                }
                 cachedSlotDate = dateStr;
                 cachedSlotMap = res.slots;
-                const allClosed = Object.values(res.slots).length > 0 && Object.values(res.slots).every(s => s.closed);
                 syncAvailableTimes();
-                if (allClosed) {
-                    Utils.showAlert('선택하신 날짜는 모든 시간대 예약이 마감되었습니다.\n다른 날짜를 선택해주세요.');
-                }
             } else {
                 cachedSlotDate = '';
                 cachedSlotMap = null;
@@ -644,29 +756,26 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     if (regVisitDate) {
-        regVisitDate.min = getMinVisitDateString();
-        regVisitDate.addEventListener('click', function () {
-            try {
-                if (typeof this.showPicker === 'function') {
-                    this.showPicker();
+        if (typeof flatpickr === 'function') {
+            initVisitDatePicker();
+        } else {
+            regVisitDate.min = getMinVisitDateString();
+            regVisitDate.addEventListener('change', function () {
+                const todayStr = getTodayDateString();
+                const minCfg = CAMPAIGN_CONFIG.minVisitDate || '';
+                if (this.value && minCfg && this.value < minCfg && minCfg > todayStr) {
+                    Utils.showAlert('방문 및 화물 접수는 2026년 12월 14일(월)부터 선택 가능합니다.');
+                    this.value = '';
+                } else if (this.value && this.value < todayStr) {
+                    Utils.showAlert('오늘 이전 날짜는 선택할 수 없습니다.');
+                    this.value = '';
+                } else if (isWeekendDate(this.value)) {
+                    Utils.showAlert('주말(토·일)은 선택할 수 없습니다.\n평일(월~금) 날짜를 선택해주세요.');
+                    this.value = '';
                 }
-            } catch (err) {}
-        });
-        regVisitDate.addEventListener('change', function () {
-            const todayStr = getTodayDateString();
-            const minCfg = CAMPAIGN_CONFIG.minVisitDate || '';
-            if (this.value && minCfg && this.value < minCfg && minCfg > todayStr) {
-                Utils.showAlert('방문 및 화물 접수는 2026년 12월 14일(월)부터 선택 가능합니다.');
-                this.value = '';
-            } else if (this.value && this.value < todayStr) {
-                Utils.showAlert('오늘 이전 날짜는 선택할 수 없습니다.');
-                this.value = '';
-            } else if (isWeekendDate(this.value)) {
-                Utils.showAlert('주말(토·일)은 선택할 수 없습니다.\n평일(월~금) 날짜를 선택해주세요.');
-                this.value = '';
-            }
-            loadSafetySlotsForDate(this.value);
-        });
+                loadSafetySlotsForDate(this.value);
+            });
+        }
     }
 
     if (regVisitTime) {
@@ -1106,6 +1215,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         if (isAlreadyRegistered) {
                             resetCampaignFlow();
                         } else if (isSlotFull && visitDate) {
+                            loadClosedDatesIfNeeded(true);
                             loadSafetySlotsForDate(visitDate);
                             if (regVisitTime) regVisitTime.focus();
                         }

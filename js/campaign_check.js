@@ -147,8 +147,17 @@ document.addEventListener('DOMContentLoaded', function () {
     const panelRegist = document.getElementById('panelRegist');
     const panelSearch = document.getElementById('panelSearch');
 
-    // STEP 1 요소
+    // STEP 1: 대상 안내 캐러셀 요소
     const campaignStepper = document.getElementById('campaignStepper');
+    const guideCarouselViewport = document.getElementById('guideCarouselViewport');
+    const guideCarouselTrack = document.getElementById('guideCarouselTrack');
+    const guidePrevBtn = document.getElementById('guidePrevBtn');
+    const guideNextBtn = document.getElementById('guideNextBtn');
+    const guideCarouselCounter = document.getElementById('guideCarouselCounter');
+    const guideDots = document.querySelectorAll('.guide-carousel-dot');
+    const btnGuideNext = document.getElementById('btnGuideNext');
+
+    // STEP 2: 대상 조회 요소
     const btnCampaignCheck = document.getElementById('btnCampaignCheck');
     const serialInput = document.getElementById('serialInput');
     const serialCount = document.getElementById('serialCount');
@@ -224,7 +233,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function updateTopBackBtn() {
         if (!topBackBtn) return;
-        const shouldShow = (currentTab === 'regist' && (currentStep === 2 || currentStep === 3)) || currentTab === 'search';
+        const shouldShow = (currentTab === 'regist' && currentStep >= 2 && currentStep <= 4) || currentTab === 'search';
         topBackBtn.style.visibility = shouldShow ? 'visible' : 'hidden';
     }
 
@@ -243,15 +252,11 @@ document.addEventListener('DOMContentLoaded', function () {
         if (panelSearch) panelSearch.classList.toggle('active', !isRegist);
         updateTopBackBtn();
         window.scrollTo({ top: 0, behavior: 'smooth' });
-
-        if (step === 2) {
-            loadClosedDatesIfNeeded(false);
-        }
     }
 
     if (tabRegistBtn) {
         tabRegistBtn.addEventListener('click', () => {
-            if (currentStep === 4) {
+            if (currentStep === 5) {
                 resetCampaignFlow();
             } else if (currentTab === 'regist' && currentStep > 1) {
                 showStep(1);
@@ -264,10 +269,12 @@ document.addEventListener('DOMContentLoaded', function () {
     if (topBackBtn) {
         topBackBtn.addEventListener('click', function () {
             if (currentTab === 'search') {
-                if (currentStep === 4) {
+                if (currentStep === 5) {
                     resetCampaignFlow();
                 }
                 switchTab('regist');
+            } else if (currentStep === 4) {
+                showStep(3);
             } else if (currentStep === 3) {
                 showStep(2);
             } else if (currentStep === 2) {
@@ -276,7 +283,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // 정품등록센터와 동일한 스텝 전환 효과 (1~3단계 + 4단계 완료)
+    // 4단계 스텝 전환 (1: 대상안내, 2: 대상조회, 3: 약관동의, 4: 정보입력, 5: 완료)
     function showStep(step) {
         currentStep = step;
         document.querySelectorAll('#panelRegist .form-step').forEach(el => el.classList.remove('active'));
@@ -284,11 +291,11 @@ document.addEventListener('DOMContentLoaded', function () {
         if (targetStep) targetStep.classList.add('active');
 
         if (campaignStepper) {
-            campaignStepper.style.display = step === 4 ? 'none' : 'flex';
+            campaignStepper.style.display = step === 5 ? 'none' : 'flex';
         }
 
         document.querySelectorAll('#campaignStepper .step-item').forEach(el => el.classList.remove('active', 'complete'));
-        for (let i = 1; i <= 3; i++) {
+        for (let i = 1; i <= 4; i++) {
             const tab = document.getElementById('step' + i + '-tab');
             if (!tab) continue;
             if (i < step) tab.classList.add('complete');
@@ -297,9 +304,55 @@ document.addEventListener('DOMContentLoaded', function () {
         updateTopBackBtn();
         window.scrollTo({ top: 0, behavior: 'smooth' });
 
-        if (step === 2) {
+        if (step === 3) {
             loadClosedDatesIfNeeded(false);
         }
+    }
+
+    // STEP 1 캐러셀 초기화 (수동 좌우 전환 + 터치 스와이프)
+    let guideSlideIndex = 0;
+    const totalGuideSlides = 4;
+    function updateGuideCarousel(nextIdx) {
+        guideSlideIndex = ((nextIdx % totalGuideSlides) + totalGuideSlides) % totalGuideSlides;
+        if (guideCarouselTrack) {
+            guideCarouselTrack.style.transform = `translateX(-${guideSlideIndex * 100}%)`;
+        }
+        guideDots.forEach((dot, idx) => {
+            dot.classList.toggle('active', idx === guideSlideIndex);
+        });
+        if (guideCarouselCounter) {
+            guideCarouselCounter.textContent = `${guideSlideIndex + 1} / ${totalGuideSlides}`;
+        }
+    }
+    if (guidePrevBtn) guidePrevBtn.addEventListener('click', () => updateGuideCarousel(guideSlideIndex - 1));
+    if (guideNextBtn) guideNextBtn.addEventListener('click', () => updateGuideCarousel(guideSlideIndex + 1));
+    guideDots.forEach(dot => {
+        dot.addEventListener('click', function () {
+            const idx = parseInt(this.getAttribute('data-index'), 10);
+            if (!isNaN(idx)) updateGuideCarousel(idx);
+        });
+    });
+    if (guideCarouselViewport) {
+        let touchStartX = 0;
+        guideCarouselViewport.addEventListener('touchstart', function (e) {
+            if (e.changedTouches && e.changedTouches.length > 0) {
+                touchStartX = e.changedTouches[0].clientX;
+            }
+        }, { passive: true });
+        guideCarouselViewport.addEventListener('touchend', function (e) {
+            if (e.changedTouches && e.changedTouches.length > 0) {
+                const dx = e.changedTouches[0].clientX - touchStartX;
+                if (Math.abs(dx) > 40) {
+                    updateGuideCarousel(dx < 0 ? guideSlideIndex + 1 : guideSlideIndex - 1);
+                }
+            }
+        }, { passive: true });
+    }
+    if (btnGuideNext) {
+        btnGuideNext.addEventListener('click', function () {
+            showStep(2);
+            if (serialInput) serialInput.focus();
+        });
     }
 
     // 거래처정보 시트에서 퀄리스포츠 주소/연락처 조회 후 정품등록센터 스타일로 표시
@@ -439,7 +492,7 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>
         `).join('');
 
-        showStep(4);
+        showStep(5);
     }
 
     function clearTempStorage() {
@@ -808,7 +861,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
             loadDefaultStoreInfo();
-            showStep(3);
+            showStep(4);
         });
     }
 
@@ -985,16 +1038,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (btnStep3Back) {
         btnStep3Back.addEventListener('click', function () {
-            showStep(2);
+            showStep(3);
         });
     }
 
-    [1, 2].forEach(stepNum => {
+    [1, 2, 3].forEach(stepNum => {
         const tabEl = document.getElementById('step' + stepNum + '-tab');
         if (tabEl) {
             tabEl.style.cursor = 'pointer';
             tabEl.addEventListener('click', function () {
-                if (currentStep > stepNum && currentStep < 4) {
+                if (currentStep > stepNum && currentStep < 5) {
                     showStep(stepNum);
                 }
             });
@@ -1034,7 +1087,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (response.status === 'danger') {
                 verifiedSerial = val;
                 loadDefaultStoreInfo();
-                showStep(2);
+                showStep(3);
             } else if (response.status === 'registered') {
                 renderRegisteredNoticeBox();
             } else if (response.status === 'safe') {
@@ -1076,12 +1129,12 @@ document.addEventListener('DOMContentLoaded', function () {
     async function submitCampaignRegistration() {
         if (!verifiedSerial || verifiedSerial.length !== 15) {
             Utils.showAlert('먼저 차대번호 진단을 완료해주세요.');
-            showStep(1);
+            showStep(2);
             return;
         }
         if (!campGuideAgree.checked || !campPrivacyAgree.checked || !campThirdPartyAgree.checked || !campTransferAgree.checked) {
             Utils.showAlert('필수 약관에 동의해주세요.');
-            showStep(2);
+            showStep(3);
             return;
         }
 

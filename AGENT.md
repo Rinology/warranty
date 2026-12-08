@@ -4,7 +4,7 @@
 본 프로젝트는 **퀄리스포츠(QUALISPORTS / XTRON)** 제품의:
 1. **정품 등록 및 보증 연장** (`product_regist.html`)
 2. **등록 내역 및 보증 기간 조회** (`product_check.html`)
-3. **안전성 진단 캠페인(무상 예방 점검) 대상 조회 및 예약 접수** (`campaign_check.html`)
+3. **안전성 진단 캠페인(무상 예방 점검) 대상 조회 및 예약 접수** (`safety_campaign.html`)
 
 을 제공하는 고객용 웹 프론트엔드 및 서버리스 연동 시스템입니다.
 수집된 고객 접수 데이터는 Google Sheets에 저장되며, 이후 AppSheet와 연동해 관리자가 방문 일시 확정, 교체 프레임 매칭, 재고 관리 및 정산까지 처리할 수 있도록 설계되어 있습니다.
@@ -27,7 +27,7 @@
 - `index.html`, `warranty.html`: 메인 허브 (정품 등록 / 등록 내역 조회 이동)
 - `product_regist.html` + `js/regist.js`, `js/state.js`, `js/ui.js`, `js/validation.js`: 3단계 정품 등록 (약관 동의 → 차대번호 조회 → 구매 정보 및 이미지 업로드)
 - `product_check.html` + `js/check.js`: 이름/연락처 기반 등록 내역 조회, 보증기간 표시, 여신거래처 프로모션 링크 및 클릭 로그
-- `campaign_check.html` + `js/campaign_check.js`: 안전성 진단 캠페인 대상 차대번호 조회 → 대상 시 개인정보수집 약관 동의 → 예약 정보 및 이미지 접수 → 예약 내용 클립보드 복사 후 카카오톡 채널 연결
+- `safety_campaign.html` + `js/campaign_check.js`: 안전성 진단 캠페인 대상 차대번호 조회 → 대상 시 개인정보수집 약관 동의 → 예약 정보 및 이미지 접수 → 예약 내용 클립보드 복사 후 카카오톡 채널 연결
 - `js/common.js`: 공통 상수(`API_URL`, `RECAPTCHA_SITE_KEY`), 다크모드 테마, `fetchWithRetry`
 - `js/utils.js`: 전화번호 자동 하이픈(`formatPhone`), 이미지 압축(`compressImage`, 최대 너비 800px JPEG), 알림 모달(`showAlert`)
 - `js/api.js`: reCAPTCHA 토큰 발급 및 GAS API 호출 래퍼 (`RegAPI`)

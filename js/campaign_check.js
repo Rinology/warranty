@@ -157,6 +157,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // STEP 2: 약관 동의 요소
     const campAllAgree = document.getElementById('campAllAgree');
     const campAgreeItems = document.querySelectorAll('.camp-agree-item');
+    const campGuideAgree = document.getElementById('campGuideAgree');
     const campPrivacyAgree = document.getElementById('campPrivacyAgree');
     const campThirdPartyAgree = document.getElementById('campThirdPartyAgree');
     const campTransferAgree = document.getElementById('campTransferAgree');
@@ -616,8 +617,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (btnTermsNext) {
         btnTermsNext.addEventListener('click', function () {
-            if (!campPrivacyAgree.checked || !campThirdPartyAgree.checked || !campTransferAgree.checked) {
-                Utils.showAlert('필수 약관(개인정보 수집·이용, 제3자 제공, 국외 이전)에 모두 동의해주세요.');
+            if (!campGuideAgree.checked || !campPrivacyAgree.checked || !campThirdPartyAgree.checked || !campTransferAgree.checked) {
+                Utils.showAlert('필수 약관(캠페인 진행 안내, 개인정보 수집·이용, 제3자 제공, 국외 이전)에 모두 동의해주세요.');
                 return;
             }
             loadDefaultStoreInfo();
@@ -892,7 +893,7 @@ document.addEventListener('DOMContentLoaded', function () {
             showStep(1);
             return;
         }
-        if (!campPrivacyAgree.checked || !campThirdPartyAgree.checked || !campTransferAgree.checked) {
+        if (!campGuideAgree.checked || !campPrivacyAgree.checked || !campThirdPartyAgree.checked || !campTransferAgree.checked) {
             Utils.showAlert('필수 약관에 동의해주세요.');
             showStep(2);
             return;
@@ -998,6 +999,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 receiveMethod: receiveMethod,
                 visitDatetime: formattedVisit,
                 accessoryNotice: '안내문확인완료',
+                campaignGuideConsent: campGuideAgree.checked,
                 transferConsent: campTransferAgree.checked,
                 marketingConsent: campMarketingAgree ? campMarketingAgree.checked : false,
                 serialImageData: serialImageBase64,

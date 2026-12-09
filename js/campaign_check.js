@@ -135,8 +135,12 @@ function copyTextAndOpenKakao(text, fallbackMessage) {
 
 window.copyAndGoKakao = function (e, serial) {
     e.preventDefault();
-    const text = '입력한 차대번호 : ' + serial;
-    copyTextAndOpenKakao(text, '차대번호: ' + serial + '\n수동으로 복사해서 카카오톡에 입력해주세요.');
+    const text = [
+        '[안전성 진단 캠페인 문의]',
+        `차대번호 : ${serial}`,
+        '문의 내용 : '
+    ].join('\n');
+    copyTextAndOpenKakao(text, '아래 내용을 복사해서 카카오톡 채널에 붙여넣기 해주세요.\n\n' + text);
 };
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -1105,13 +1109,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 resultBox.style.backgroundColor = '#f8fafc';
                 resultBox.style.border = '1px solid #cbd5e1';
                 resultBox.innerHTML = `
-                    <h3 style="color:#334155; text-align:center; margin-bottom:10px; font-weight:900;">정보를 찾을 수 없습니다</h3>
+                    <h3 style="color:#334155; text-align:center; margin-bottom:10px; font-weight:900;">캠페인 대상 목록에서 확인되지 않습니다</h3>
                     <p style="color:#475569; font-size:14px; line-height:1.6; text-align:center; font-weight:700; margin-bottom:15px; word-break:keep-all;">
-                        입력하신 번호와 일치하는 차대번호가 없습니다.<br>
-                        오타가 있을 수 있으니 다시 한 번 확인해 주세요.
+                        입력하신 번호는 안전성 진단 캠페인 대상에 해당하지 않습니다.<br>
+                        <strong style="color:#15803d;">대상 범위에 포함되지 않는 경우 안심하고 안전하게 이용하셔도 됩니다.</strong><br><br>
+                        차대번호 오타가 있을 수 있으니 번호를 다시 한 번 확인해 주시고,<br>
+                        추가로 궁금한 사항이 있으시면 카카오톡 채널로 편하게 문의해 주세요.
                     </p>
                     <div style="text-align:center; margin-top:20px;">
-                        <a href="#" class="kakao-btn" style="display:inline-block; padding: 12px 20px; text-decoration:none; margin-bottom:0;" onclick="window.copyAndGoKakao(event, '${escapeHtml(val)}')">카카오톡 채널로 문의하기</a>
+                        <a href="#" class="campaign-subtle-kakao-btn" onclick="window.copyAndGoKakao(event, '${escapeHtml(val)}')">카카오톡으로 문의하기</a>
                     </div>
                 `;
             } else {
